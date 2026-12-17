@@ -48,7 +48,7 @@ export const SettingsView: React.FC = () => {
             Rental Rates & Operational Rules
           </h2>
           <p className="text-xs text-slate-500 mt-1">
-            Configure company pricing schedules, bundle discount algorithms, driver loyalty percentages, and safety thresholds.
+            Configure company pricing schedules, bundle discounts, and battery safety thresholds.
           </p>
         </div>
 
@@ -168,7 +168,7 @@ export const SettingsView: React.FC = () => {
         </div>
 
         {/* Loyalty & Safety Formulas */}
-        <div className="bg-white rounded-xl border border-slate-200 p-6 space-y-4 shadow-xs">
+        {/* <div className="bg-white rounded-xl border border-slate-200 p-6 space-y-4 shadow-xs">
           <div className="flex items-center gap-2 font-bold text-slate-900 text-sm font-display">
             <ShieldCheck className="w-4 h-4 text-emerald-600" />
             <span>Driver Loyalty & Battery Health Rules</span>
@@ -232,7 +232,7 @@ export const SettingsView: React.FC = () => {
             />
             <span className="text-[11px] text-slate-500 ml-2">Batteries below this level trigger instant warning banners.</span>
           </div>
-        </div>
+        </div> */}
 
         <div className="flex justify-end">
           <button

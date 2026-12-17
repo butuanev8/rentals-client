@@ -39,7 +39,7 @@ export const appTabOptions = [
   ["payments", "Payments & Accounting"],
   ["rental-reports", "Rental Reports"],
   ["inventory-reports", "Inventory Reports"],
-  ["loyalty-reports", "Loyalty Reports"],
+  ["loyalty-reports", "Driver Reward Reports"],
   ["settings", "System Settings & Rates"],
 ] as const;
 

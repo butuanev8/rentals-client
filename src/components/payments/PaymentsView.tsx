@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { useRental } from '../../context/RentalContext';
 import { 
   CreditCard, 
@@ -22,6 +22,8 @@ export const PaymentsView: React.FC = () => {
     payments, 
     rentals, 
     currentBranch, 
+    dashboardDrilldown,
+    setDashboardDrilldown,
     recordPayment, 
     setActiveReceiptModal, 
     setActiveRentalDetailModal,
@@ -31,6 +33,11 @@ export const PaymentsView: React.FC = () => {
   const [searchQuery, setSearchQuery] = useState('');
   const [methodFilter, setMethodFilter] = useState<'All' | PaymentMethod>('All');
   const [statusFilter, setStatusFilter] = useState<'All' | PaymentStatus>('All');
+  const [dateFilter, setDateFilter] = useState(() => dashboardDrilldown?.date || '');
+
+  useEffect(() => {
+    if (dashboardDrilldown) setDashboardDrilldown(null);
+  }, []);
 
   // Record payment modal for unpaid/partially paid rentals
   const [selectedRentalForPayment, setSelectedRentalForPayment] = useState<string>('');
@@ -46,6 +53,7 @@ export const PaymentsView: React.FC = () => {
   const filteredPayments = useMemo(() => {
     return payments.filter(p => {
       if (currentBranch !== 'All' && p.branch !== currentBranch) return false;
+      if (dateFilter && !p.paymentDate.startsWith(dateFilter)) return false;
       if (statusFilter !== 'All' && p.paymentStatus !== statusFilter) return false;
       if (methodFilter !== 'All' && p.paymentMethod !== methodFilter) return false;
       if (searchQuery.trim()) {
@@ -60,7 +68,7 @@ export const PaymentsView: React.FC = () => {
       }
       return true;
     });
-  }, [payments, currentBranch, statusFilter, methodFilter, searchQuery]);
+  }, [payments, currentBranch, statusFilter, methodFilter, searchQuery, dateFilter]);
 
   // Aggregate sums
   const totalCollections = payments.reduce((sum, p) => sum + p.amountPaid, 0);
@@ -208,6 +216,15 @@ export const PaymentsView: React.FC = () => {
         </div>
 
         <div className="flex flex-wrap items-center gap-2 text-xs">
+          <label className="flex items-center gap-2 text-slate-600 font-medium">
+            <span>Date</span>
+            <input
+              type="date"
+              value={dateFilter}
+              onChange={(e) => setDateFilter(e.target.value)}
+              className="px-3 py-2 border border-slate-300 rounded-lg bg-white"
+            />
+          </label>
           <select
             value={methodFilter}
             onChange={(e) => setMethodFilter(e.target.value as any)}

@@ -8,13 +8,17 @@ export const DriverProfileModal: React.FC = () => {
     setActiveDriverProfileModal, 
     rentals, 
     setActiveRentalDetailModal,
-    setCurrentTab
+    setCurrentTab,
+    rewardTransactions,
+    rewardVouchers
   } = useRental();
 
   if (!activeDriverProfileModal) return null;
 
   const driver = activeDriverProfileModal;
   const driverRentals = rentals.filter(r => r.driverId === driver.id);
+  const driverRewardTransactions = rewardTransactions.filter(item => item.driverId === driver.id);
+  const driverRewardVouchers = rewardVouchers.filter(item => item.driverId === driver.id);
 
   const handleStartRentalForDriver = () => {
     setActiveDriverProfileModal(null);
@@ -57,8 +61,8 @@ export const DriverProfileModal: React.FC = () => {
               <span className="text-2xl font-bold font-mono text-slate-900">{driver.totalRentalsCount}</span>
             </div>
             <div className="bg-emerald-50 border border-emerald-200 p-3.5 rounded-lg text-center">
-              <span className="text-emerald-700 text-[11px] block uppercase font-semibold">Loyalty Discount</span>
-              <span className="text-2xl font-bold font-mono text-emerald-800">{driver.currentLoyaltyPercent}%</span>
+              <span className="text-emerald-700 text-[11px] block uppercase font-semibold">Voucher Progress</span>
+              <span className="text-2xl font-bold font-mono text-emerald-800">{driver.currentRewardPoints ?? 0}%</span>
             </div>
             <div className="bg-blue-50 border border-blue-200 p-3.5 rounded-lg text-center">
               <span className="text-blue-700 text-[11px] block uppercase font-medium">Active Contract</span>
@@ -118,39 +122,43 @@ export const DriverProfileModal: React.FC = () => {
             </div>
           </div>
 
-          {/* Loyalty Track Record */}
-          <div className="border border-slate-200 rounded-lg overflow-hidden text-xs">
-            <div className="bg-emerald-50 px-4 py-2.5 flex items-center justify-between border-b border-emerald-100">
+          {/* Reward point and voucher history */}
+          <div className="border border-emerald-200 rounded-lg overflow-hidden text-xs">
+            <div className="bg-emerald-50 px-4 py-3 flex items-center justify-between border-b border-emerald-100">
               <div className="flex items-center gap-1.5 text-emerald-900 font-semibold">
-                <Award className="w-4 h-4 text-emerald-600" />
-                <span>Loyalty Accrual Record ({driver.currentLoyaltyPercent}% Discount Rate)</span>
+                <Award className="w-4 h-4 text-emerald-700" />
+                <span>Free Voucher Rewards</span>
               </div>
-              <span className="text-[11px] text-emerald-700">Auto-applied at checkout</span>
+              <span className="text-[11px] text-emerald-800 font-semibold">{100 - (driver.currentRewardPoints ?? 0)}% to next voucher</span>
             </div>
-            <div className="p-4 space-y-2">
-              {driver.loyaltyHistory.length === 0 ? (
-                <p className="text-slate-400 italic text-center py-2">No loyalty events recorded yet.</p>
-              ) : (
-                <div className="space-y-2">
-                  {driver.loyaltyHistory.map(item => (
-                    <div key={item.id} className="flex items-center justify-between p-2 rounded bg-slate-50 text-[11px]">
-                      <div>
-                        <span className="font-semibold text-slate-800">{item.reason}</span>
-                        <div className="text-slate-400 text-[10px] flex items-center gap-2 mt-0.5">
-                          <span>{item.date}</span>
-                          {item.rentalId && <span>· Rental: {item.rentalId}</span>}
-                        </div>
-                      </div>
-                      <div className="text-right">
-                        <span className={`font-mono font-bold ${item.percentChange >= 0 ? 'text-emerald-700' : 'text-red-600'}`}>
-                          {item.percentChange >= 0 ? `+${item.percentChange}%` : `${item.percentChange}%`}
-                        </span>
-                        <span className="text-slate-400 text-[10px] block font-mono">Total: {item.resultingPercent}%</span>
-                      </div>
+            <div className="p-4 space-y-4">
+              <div className="h-2 rounded-full bg-slate-200 overflow-hidden" role="progressbar" aria-label="Reward progress" aria-valuenow={driver.currentRewardPoints ?? 0} aria-valuemin={0} aria-valuemax={100}>
+                <div className="h-full bg-emerald-600 rounded-full" style={{ width: `${Math.min(driver.currentRewardPoints ?? 0, 100)}%` }} />
+              </div>
+              <div>
+                <h4 className="font-semibold text-slate-700 mb-2">Reward transaction history ({driverRewardTransactions.length})</h4>
+                {driverRewardTransactions.length === 0 ? <p className="text-slate-400 italic py-2">No successful battery returns have earned reward points yet.</p> : (
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-left">
+                      <thead><tr className="text-slate-500 border-b border-slate-200"><th className="py-2 pr-3 font-medium">Date</th><th className="py-2 pr-3 font-medium">Rental</th><th className="py-2 pr-3 font-medium text-right">Returned</th><th className="py-2 font-medium text-right">Progress</th></tr></thead>
+                      <tbody className="divide-y divide-slate-100">{driverRewardTransactions.map(item => (
+                        <tr key={item.id}><td className="py-2 pr-3 text-slate-600">{item.date}</td><td className="py-2 pr-3 font-mono text-slate-700">{item.rentalId}</td><td className="py-2 pr-3 text-right font-mono text-emerald-800">+{item.rewardPointsEarned}%</td><td className="py-2 text-right font-mono text-slate-700">{item.previousAccumulatedPoints}% → {item.updatedAccumulatedPoints}%</td></tr>
+                      ))}</tbody>
+                    </table>
+                  </div>
+                )}
+              </div>
+              <div>
+                <h4 className="font-semibold text-slate-700 mb-2">Voucher history ({driverRewardVouchers.length})</h4>
+                {driverRewardVouchers.length === 0 ? <p className="text-slate-400 italic py-2">No vouchers earned yet.</p> : (
+                  <div className="space-y-2">{driverRewardVouchers.map(voucher => (
+                    <div key={voucher.id} className="flex flex-wrap items-center justify-between gap-2 p-2.5 rounded bg-slate-50 border border-slate-100">
+                      <div><strong className="font-mono text-slate-900">{voucher.id}</strong><span className="block text-[10px] text-slate-500">Earned {voucher.earnedAt}{voucher.redeemedAt ? ` · Redeemed ${voucher.redeemedAt}` : voucher.printedAt ? ` · Printed ${voucher.printedAt}` : ''}</span></div>
+                      <span className={`px-2 py-1 rounded text-[10px] font-bold ${voucher.status === 'REDEEMED' ? 'bg-slate-200 text-slate-700' : 'bg-emerald-100 text-emerald-800'}`}>{voucher.status}</span>
                     </div>
-                  ))}
-                </div>
-              )}
+                  ))}</div>
+                )}
+              </div>
             </div>
           </div>
 

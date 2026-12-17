@@ -187,7 +187,7 @@ export const VoucherModal: React.FC = () => {
 
           {/* Instructions */}
           <div className="text-[11px] text-slate-500 bg-slate-50 p-2.5 rounded border border-slate-200">
-            <strong>Important:</strong> Present this voucher to the Releasing Officer at {rental.branch}. Ensure battery is returned with at least 15-20% SOC to maintain good driver loyalty discount standing.
+            <strong>Important:</strong> Present this voucher to the Releasing Officer at {rental.branch}. Return battery charge is recorded at the battery return desk.
           </div>
         </div>
 

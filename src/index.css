@@ -90,6 +90,10 @@ button:focus-visible {
 }
 
 /* Print specific styles for rental vouchers and payment receipts */
+.reward-voucher-print-view {
+  display: none;
+}
+
 @media print {
   body {
     background: #ffffff !important;
@@ -105,5 +109,26 @@ button:focus-visible {
     border: 1px solid #e2e8f0 !important;
     box-shadow: none !important;
     page-break-inside: avoid;
+  }
+  @page {
+    size: A4 portrait;
+    margin: 16mm;
+  }
+  body.reward-voucher-printing #root * {
+    visibility: hidden !important;
+  }
+  body.reward-voucher-printing #reward-print,
+  body.reward-voucher-printing #reward-print * {
+    visibility: visible !important;
+  }
+  body.reward-voucher-printing #reward-print {
+    display: block !important;
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    min-height: 240mm;
+    padding: 12mm;
+    background: #ffffff !important;
+    color: #000000 !important;
   }
 }

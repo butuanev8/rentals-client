@@ -59,8 +59,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
   const { currentTab, setCurrentTab, currentRole, batteries, units, rentals } =
     useRental();
 
-  // --- Dropdown state: which sections are expanded ---
-  const [openSections, setOpenSections] = React.useState(new Set<number>());
+  // --- Dropdown state: the expanded section ---
+  const [openSection, setOpenSection] = React.useState<number | null>(null);
 
   // --- Navigation data (kept unchanged) ---
   const activeRentalsCount = rentals.filter(
@@ -121,11 +121,11 @@ export const Sidebar: React.FC<SidebarProps> = ({
           badgeColor: "bg-[var(--logo-primary-strong)]",
         },
         { id: "battery-return", label: "Battery Return", icon: ArrowDownLeft },
-        {
-          id: "unit-release-return",
-          label: "Unit Release / Return",
-          icon: RotateCcw,
-        },
+        // {
+        //   id: "unit-release-return",
+        //   label: "Unit Release / Return",
+        //   icon: RotateCcw,
+        // },
       ],
     },
     {
@@ -160,7 +160,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
       icon: Users,
       items: [
         { id: "drivers", label: "Driver List", icon: Users },
-        { id: "register-driver", label: "Register Driver", icon: UserPlus },
+        // { id: "register-driver", label: "Register Driver", icon: UserPlus },
         { id: "rental-history", label: "Rental History", icon: FileText },
       ],
     },
@@ -220,26 +220,14 @@ export const Sidebar: React.FC<SidebarProps> = ({
         {/* Navigation List with dropdown sections */}
         <div className="flex-1 overflow-y-auto p-3 space-y-3 scrollbar-thin scrollbar-thumb-slate-800">
           {visibleSections.map((sec, idx) => {
-            const isSectionOpen = openSections.has(idx);
+            const isSectionOpen = openSection === idx;
             // Compute a simple badge count for the section title (number of child items)
             const sectionBadge =
               sec.items.length > 0 ? sec.items.length : undefined;
 
             // Title button that toggles the section
             const titleOnClick = () => {
-              if (isSectionOpen) {
-                setOpenSections((prev) => {
-                  const next = new Set(prev);
-                  next.delete(idx);
-                  return next;
-                });
-              } else {
-                setOpenSections((prev) => {
-                  const next = new Set(prev);
-                  next.add(idx);
-                  return next;
-                });
-              }
+              setOpenSection((current) => current === idx ? null : idx);
             };
 
             return (

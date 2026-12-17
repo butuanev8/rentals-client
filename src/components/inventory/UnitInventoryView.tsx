@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { useRental } from '../../context/RentalContext';
 import { 
   Car, 
@@ -20,6 +20,8 @@ export const UnitInventoryView: React.FC = () => {
   const { 
     units, 
     currentBranch, 
+    dashboardDrilldown,
+    setDashboardDrilldown,
     updateUnitStatus, 
     setCurrentTab, 
     exportReportToCSV 
@@ -27,8 +29,14 @@ export const UnitInventoryView: React.FC = () => {
 
   const [searchQuery, setSearchQuery] = useState('');
   const [typeFilter, setTypeFilter] = useState<'All' | UnitType>('All');
-  const [statusFilter, setStatusFilter] = useState<'All' | UnitStatus>('All');
+  const [statusFilter, setStatusFilter] = useState<'All' | UnitStatus>(() =>
+    (dashboardDrilldown?.status as UnitStatus | undefined) || 'All',
+  );
   const [selectedUnit, setSelectedUnit] = useState<UnitItem | null>(null);
+
+  useEffect(() => {
+    if (dashboardDrilldown) setDashboardDrilldown(null);
+  }, []);
 
   const filteredUnits = useMemo(() => {
     return units.filter(u => {

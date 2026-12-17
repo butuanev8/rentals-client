@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { createContext, useContext, useState, useEffect, useRef } from 'react';
 import { 
   BatteryItem, 
   UnitItem, 
@@ -14,7 +14,9 @@ import {
   BatteryCondition,
   UnitCondition,
   BatteryStatus,
-  UnitStatus
+  UnitStatus,
+  RewardTransaction,
+  RewardVoucher
 } from '../types';
 import { 
   defaultSettings, 
@@ -25,6 +27,7 @@ import {
   initialPayments, 
   initialActivities 
 } from '../data/mockData';
+import { normalizePersonName } from '../utils/normalizePersonName';
 
 interface RentalContextType {
   // Data
@@ -35,10 +38,16 @@ interface RentalContextType {
   payments: PaymentRecord[];
   activities: ActivityLog[];
   settings: SystemSettings;
+  rewardTransactions: RewardTransaction[];
+  rewardVouchers: RewardVoucher[];
+  printRewardVoucher: (voucherId: string) => void;
+  redeemRewardVoucher: (voucherId: string) => { success: boolean; error?: string };
   
   // Navigation & User State
   currentTab: string;
   setCurrentTab: (tab: string) => void;
+  dashboardDrilldown: { status?: string; date?: string } | null;
+  setDashboardDrilldown: (filter: { status?: string; date?: string } | null) => void;
   currentRole: UserRole;
   isAuthenticated: boolean;
   signIn: (role: UserRole, branch: 'All' | BranchName, staffName?: string) => void;
@@ -83,7 +92,7 @@ interface RentalContextType {
     condition: BatteryCondition;
     damageReport?: string;
     remarks?: string;
-  }) => { success: boolean; error?: string; rental?: RentalTransaction; loyaltyGained?: number };
+  }) => { success: boolean; error?: string; rental?: RentalTransaction; rewardPointsGained?: number; vouchersEarned?: number; remainingRewardPoints?: number };
 
   releaseUnit: (data: {
     voucherNumber: string;
@@ -131,6 +140,7 @@ const RentalContext = createContext<RentalContextType | undefined>(undefined);
 const LOCAL_STORAGE_KEY_PREFIX = 'bxuev_rental_system_v1_';
 
 export const RentalProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const rewardHistoryInitialized = useRef(Boolean(localStorage.getItem(LOCAL_STORAGE_KEY_PREFIX + 'reward-transactions')));
   // Load initial from localStorage or defaults
   const [batteries, setBatteries] = useState<BatteryItem[]>(() => {
     const saved = localStorage.getItem(LOCAL_STORAGE_KEY_PREFIX + 'batteries');
@@ -167,8 +177,18 @@ export const RentalProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     return saved ? JSON.parse(saved) : defaultSettings;
   });
 
+  const [rewardTransactions, setRewardTransactions] = useState<RewardTransaction[]>(() => {
+    const saved = localStorage.getItem(LOCAL_STORAGE_KEY_PREFIX + 'reward-transactions');
+    return saved ? JSON.parse(saved) : [];
+  });
+  const [rewardVouchers, setRewardVouchers] = useState<RewardVoucher[]>(() => {
+    const saved = localStorage.getItem(LOCAL_STORAGE_KEY_PREFIX + 'reward-vouchers');
+    return saved ? JSON.parse(saved) : [];
+  });
+
   // User and navigation state
   const [currentTab, setCurrentTab] = useState<string>('dashboard');
+  const [dashboardDrilldown, setDashboardDrilldown] = useState<{ status?: string; date?: string } | null>(null);
   const [currentRole, setCurrentRole] = useState<UserRole>('Cashier');
   const [currentStaffName, setCurrentStaffName] = useState('Maria Santos');
   const [currentBranch, setCurrentBranch] = useState<'All' | BranchName>('All');
@@ -206,10 +226,61 @@ export const RentalProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       localStorage.setItem(LOCAL_STORAGE_KEY_PREFIX + 'payments', JSON.stringify(payments));
       localStorage.setItem(LOCAL_STORAGE_KEY_PREFIX + 'activities', JSON.stringify(activities));
       localStorage.setItem(LOCAL_STORAGE_KEY_PREFIX + 'settings', JSON.stringify(settings));
+      localStorage.setItem(LOCAL_STORAGE_KEY_PREFIX + 'reward-transactions', JSON.stringify(rewardTransactions));
+      localStorage.setItem(LOCAL_STORAGE_KEY_PREFIX + 'reward-vouchers', JSON.stringify(rewardVouchers));
     } catch (e) {
       console.warn('Could not save to localStorage', e);
     }
-  }, [batteries, units, drivers, rentals, payments, activities, settings]);
+  }, [batteries, units, drivers, rentals, payments, activities, settings, rewardTransactions, rewardVouchers]);
+
+  useEffect(() => {
+    if (rewardHistoryInitialized.current) return;
+    rewardHistoryInitialized.current = true;
+
+    const completedBatteryReturns = rentals
+      .filter(rental => rental.status === 'Completed' && rental.batteryId && rental.returnDateTime && Number.isFinite(rental.endingSoc) && rental.endingSoc! >= 0 && rental.endingSoc! <= 100)
+      .sort((a, b) => (a.returnDateTime || '').localeCompare(b.returnDateTime || ''));
+    const progressByDriver = new Map<string, number>(drivers.map(driver => [driver.id, 0] as [string, number]));
+    const migratedTransactions: RewardTransaction[] = [];
+    const migratedVouchers: RewardVoucher[] = [];
+
+    completedBatteryReturns.forEach((rental, index) => {
+      const previousPoints = progressByDriver.get(rental.driverId) ?? 0;
+      const totalPoints = previousPoints + (rental.endingSoc || 0);
+      const voucherCount = Math.floor(totalPoints / 100);
+      const remainingPoints = totalPoints % 100;
+      const timestamp = Date.parse(rental.returnDateTime || '') || Date.now() + index;
+      const earnedVouchers = Array.from({ length: voucherCount }, (_, voucherIndex) => ({
+        id: `BXV-${timestamp}-${voucherIndex + 1}-${Math.floor(100 + Math.random() * 900)}`,
+        driverId: rental.driverId,
+        driverName: rental.driverName,
+        earnedAt: rental.returnDateTime || rental.actualReturnDate || '',
+        status: 'AVAILABLE' as const
+      }));
+      migratedVouchers.push(...earnedVouchers);
+      migratedTransactions.push({
+        id: `RWD-${rental.id}`,
+        driverId: rental.driverId,
+        driverName: rental.driverName,
+        rentalId: rental.id,
+        returnedBatteryPercentage: rental.endingSoc || 0,
+        rewardPointsEarned: rental.endingSoc || 0,
+        previousAccumulatedPoints: previousPoints,
+        updatedAccumulatedPoints: remainingPoints,
+        date: rental.returnDateTime || rental.actualReturnDate || '',
+        voucherIds: earnedVouchers.map(voucher => voucher.id)
+      });
+      progressByDriver.set(rental.driverId, remainingPoints);
+    });
+
+    if (migratedTransactions.length > 0) {
+      setDrivers(prev => prev.map(driver => progressByDriver.has(driver.id)
+        ? { ...driver, currentRewardPoints: progressByDriver.get(driver.id) ?? 0 }
+        : driver));
+      setRewardTransactions(migratedTransactions.reverse());
+      setRewardVouchers(migratedVouchers.reverse());
+    }
+  }, [rentals, drivers]);
 
   const addActivity = (type: ActivityLog['type'], description: string, relatedId?: string, branch?: BranchName) => {
     const newAct: ActivityLog = {
@@ -271,9 +342,9 @@ export const RentalProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       baseRate = subtotal - bundleDiscount;
     }
 
-    // Driver loyalty discount
-    const loyaltyDiscountAmount = Number(((baseRate * driver.currentLoyaltyPercent) / 100).toFixed(2));
-    const totalAmountDue = Number((baseRate - loyaltyDiscountAmount).toFixed(2));
+    // Reward points are voucher progress only and never change rental pricing.
+    const loyaltyDiscountAmount = 0;
+    const totalAmountDue = Number(baseRate.toFixed(2));
     const amountPaid = Math.min(totalAmountDue, Math.max(0, data.amountPaid));
     const remainingBalance = Number((totalAmountDue - amountPaid).toFixed(2));
     const paymentStatus = remainingBalance <= 0 ? 'Paid' : amountPaid > 0 ? 'Partially Paid' : 'Unpaid';
@@ -471,24 +542,16 @@ export const RentalProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       return { success: false, error: `Battery ${battery.code} is currently ${battery.status} with no active rental on record.` };
     }
 
+    if (!Number.isFinite(data.endingSoc) || data.endingSoc < 0 || data.endingSoc > 100) {
+      return { success: false, error: 'Returned battery percentage must be between 0% and 100%.' };
+    }
+    const rewardReturnKey = LOCAL_STORAGE_KEY_PREFIX + `reward-return-${rental.id}`;
+    if (rewardTransactions.some(transaction => transaction.rentalId === rental.id) || localStorage.getItem(rewardReturnKey)) {
+      return { success: false, error: 'Reward points have already been recorded for this rental.' };
+    }
+
     const now = new Date().toISOString().replace('T', ' ').substring(0, 16);
-
-    // Calculate loyalty points/percentage
-    let loyaltyChange = settings.loyaltyRatePerRental; // default 1.0%
-    let loyaltyReason = 'Standard rental completed on-time';
-
-    if (data.endingSoc >= settings.bonusSocThreshold && data.condition === 'Good') {
-      loyaltyChange += settings.bonusLoyaltyPercent;
-      loyaltyReason = `Returned in good condition with SOC >= ${settings.bonusSocThreshold}% (+${loyaltyChange}%)`;
-    } else if (data.endingSoc < settings.criticalLowSocThreshold) {
-      loyaltyChange = Math.max(0, loyaltyChange - 0.5);
-      loyaltyReason = `Returned below critical 5% SOC (+${loyaltyChange}%)`;
-    }
-
-    if (data.condition === 'Damaged') {
-      loyaltyChange = 0;
-      loyaltyReason = 'Damaged item return - loyalty bonus suspended';
-    }
+    localStorage.setItem(rewardReturnKey, now);
 
     // Determine post-return battery status
     let nextBatteryStatus: BatteryStatus = 'Available';
@@ -533,26 +596,44 @@ export const RentalProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       return b;
     }));
 
-    // Update Driver (add completed count + loyalty update)
+    // Update Driver reward progress only after a successful battery return.
     const driver = drivers.find(d => d.id === rental.driverId);
+    let vouchersCreated: RewardVoucher[] = [];
+    let remainingRewardPoints = 0;
     if (driver) {
-      const newLoyaltyPercent = Number(Math.min(20, driver.currentLoyaltyPercent + loyaltyChange).toFixed(1));
-      const loyaltyEntry = {
-        id: `lh-${Date.now()}`,
-        date: now.split(' ')[0],
+      const previousPoints = Math.max(0, driver.currentRewardPoints ?? 0);
+      const totalPoints = previousPoints + data.endingSoc;
+      const voucherCount = Math.floor(totalPoints / 100);
+      remainingRewardPoints = totalPoints % 100;
+      const rewardCycleTime = Date.now();
+      vouchersCreated = Array.from({ length: voucherCount }, (_, index) => ({
+        id: `BXV-${rewardCycleTime}-${index + 1}-${Math.floor(100 + Math.random() * 900)}`,
+        driverId: driver.id,
+        driverName: driver.name,
+        earnedAt: now,
+        status: 'AVAILABLE' as const
+      }));
+      const rewardEntry: RewardTransaction = {
+        id: `RWD-${rewardCycleTime}-${Math.floor(100 + Math.random() * 900)}`,
+        driverId: driver.id,
+        driverName: driver.name,
         rentalId: rental.id,
-        percentChange: loyaltyChange,
-        reason: loyaltyReason,
-        resultingPercent: newLoyaltyPercent
+        returnedBatteryPercentage: data.endingSoc,
+        rewardPointsEarned: data.endingSoc,
+        previousAccumulatedPoints: previousPoints,
+        updatedAccumulatedPoints: remainingRewardPoints,
+        date: now,
+        voucherIds: vouchersCreated.map(voucher => voucher.id)
       };
 
       setDrivers(prev => prev.map(d => d.id === driver.id ? {
         ...d,
         totalRentalsCount: d.totalRentalsCount + 1,
         activeRentalId: undefined,
-        currentLoyaltyPercent: newLoyaltyPercent,
-        loyaltyHistory: [loyaltyEntry, ...d.loyaltyHistory]
+        currentRewardPoints: remainingRewardPoints
       } : d));
+      setRewardTransactions(prev => [rewardEntry, ...prev]);
+      if (vouchersCreated.length > 0) setRewardVouchers(prev => [...vouchersCreated, ...prev]);
     }
 
     // Update Rental
@@ -583,7 +664,13 @@ export const RentalProvider: React.FC<{ children: React.ReactNode }> = ({ childr
 
     addActivity('Battery Returned', `Received ${battery.code} from ${rental.driverName}. Ending SOC: ${data.endingSoc}%. Status set to ${nextBatteryStatus}.`, rental.id, rental.branch);
 
-    return { success: true, rental: updatedRental, loyaltyGained: loyaltyChange };
+    return {
+      success: true,
+      rental: updatedRental,
+      rewardPointsGained: data.endingSoc,
+      vouchersEarned: vouchersCreated.length,
+      remainingRewardPoints
+    };
   };
 
   // 4. Unit Release Workflow
@@ -731,20 +818,20 @@ export const RentalProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     emergencyPhone: string;
     notes?: string;
   }) => {
+    const normalizedName = normalizePersonName(driverData.name);
     const newId = `DRV-${1000 + drivers.length + 1}`;
     const newDriver: Driver = {
       id: newId,
-      name: driverData.name.trim(),
+      name: normalizedName,
       contactNumber: driverData.contactNumber.trim(),
-      email: driverData.email?.trim() || `${driverData.name.toLowerCase().replace(/\s+/g, '.')}@email.com`,
+      email: driverData.email?.trim() || `${normalizedName.toLowerCase().replace(/\s+/g, '.')}@email.com`,
       licenseNumber: driverData.licenseNumber.trim(),
       registrationDate: new Date().toISOString().split('T')[0],
       branch: driverData.branch,
       emergencyContact: driverData.emergencyContact,
       emergencyPhone: driverData.emergencyPhone,
       totalRentalsCount: 0,
-      currentLoyaltyPercent: 0,
-      loyaltyHistory: [],
+      currentRewardPoints: 0,
       notes: driverData.notes
     };
 
@@ -756,6 +843,35 @@ export const RentalProvider: React.FC<{ children: React.ReactNode }> = ({ childr
 
   const updateDriver = (id: string, updates: Partial<Driver>) => {
     setDrivers(prev => prev.map(d => d.id === id ? { ...d, ...updates } : d));
+  };
+
+  const printRewardVoucher = (voucherId: string) => {
+    const voucher = rewardVouchers.find(item => item.id === voucherId);
+    if (!voucher || voucher.status === 'REDEEMED') return;
+    const printedAt = new Date().toISOString().replace('T', ' ').substring(0, 16);
+    setRewardVouchers(prev => prev.map(item => item.id === voucherId
+      ? { ...item, status: 'PRINTED', printedAt: item.printedAt || printedAt }
+      : item));
+  };
+
+  const redeemRewardVoucher = (voucherId: string) => {
+    if (currentRole !== 'Administrator') {
+      return { success: false, error: 'Only an administrator can confirm voucher redemption.' };
+    }
+    const voucher = rewardVouchers.find(item => item.id === voucherId);
+    if (!voucher) return { success: false, error: 'Voucher record was not found.' };
+    const redemptionKey = LOCAL_STORAGE_KEY_PREFIX + `reward-redemption-${voucherId}`;
+    if (voucher.status === 'REDEEMED' || localStorage.getItem(redemptionKey)) {
+      return { success: false, error: 'This voucher has already been redeemed.' };
+    }
+    localStorage.setItem(redemptionKey, currentUser);
+    setRewardVouchers(prev => prev.map(item => item.id === voucherId ? {
+      ...item,
+      status: 'REDEEMED',
+      redeemedAt: new Date().toISOString().replace('T', ' ').substring(0, 16),
+      redeemedBy: currentUser
+    } : item));
+    return { success: true };
   };
 
   const updateBatteryStatus = (id: string, status: BatteryStatus, condition?: BatteryCondition, damageNotes?: string) => {
@@ -824,6 +940,8 @@ export const RentalProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     setPayments(initialPayments);
     setActivities(initialActivities);
     setSettings(defaultSettings);
+    setRewardTransactions([]);
+    setRewardVouchers([]);
     localStorage.clear();
   };
 
@@ -861,8 +979,14 @@ export const RentalProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       payments,
       activities,
       settings,
+      rewardTransactions,
+      rewardVouchers,
+      printRewardVoucher,
+      redeemRewardVoucher,
       currentTab,
       setCurrentTab,
+      dashboardDrilldown,
+      setDashboardDrilldown,
       currentRole,
       isAuthenticated,
       signIn,

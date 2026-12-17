@@ -123,15 +123,9 @@ export const NewRentalWizard: React.FC = () => {
       base = subtotal - bundleDisc;
     }
 
-    const loyaltyRate = selectedDriver ? selectedDriver.currentLoyaltyPercent : 0;
-    const discount = Number(((base * loyaltyRate) / 100).toFixed(2));
-    const total = Number((base - discount).toFixed(2));
-
     return {
       base,
-      loyaltyRate,
-      discount,
-      total
+      total: Number(base.toFixed(2))
     };
   }, [rentalType, rentalDays, selectedUnit, selectedDriver, settings]);
 
@@ -365,7 +359,7 @@ export const NewRentalWizard: React.FC = () => {
                           <div className="mt-3 pt-2.5 border-t border-slate-100 flex items-center justify-between text-[11px]">
                             <div className="flex items-center gap-1.5 text-emerald-700 font-medium">
                               <Percent className="w-3.5 h-3.5" />
-                              <span>{d.currentLoyaltyPercent}% Loyalty Discount</span>
+                              <span>{d.currentRewardPoints ?? 0}% reward progress</span>
                             </div>
                             <span className="text-slate-400">
                               {d.totalRentalsCount} past rentals
@@ -740,7 +734,7 @@ export const NewRentalWizard: React.FC = () => {
           <div className="border-b border-slate-200 pb-4">
             <h3 className="text-lg font-bold text-slate-900 font-display">Step 4: Rental Details & Duration</h3>
             <p className="text-xs text-slate-500 mt-1">
-              Select rental duration. Rental fee is auto-calculated with active driver loyalty discounts applied.
+              Select rental duration. Rental fees are calculated from the selected equipment and duration.
             </p>
           </div>
 
@@ -774,8 +768,8 @@ export const NewRentalWizard: React.FC = () => {
               )}
 
               <div className="flex justify-between py-1">
-                <span className="text-slate-500">Driver Loyalty Discount:</span>
-                <span className="font-semibold text-emerald-700">{pricing.loyaltyRate}% applied</span>
+                <span className="text-slate-500">Reward Progress:</span>
+                <span className="font-semibold text-emerald-700">{selectedDriver?.currentRewardPoints ?? 0}% toward a free voucher</span>
               </div>
             </div>
 
@@ -822,12 +816,6 @@ export const NewRentalWizard: React.FC = () => {
                   <span>Gross Rental Fee ({rentalDays} {rentalDays === 1 ? 'day' : 'days'}):</span>
                   <span className="font-mono">₱{pricing.base.toFixed(2)}</span>
                 </div>
-                {pricing.discount > 0 && (
-                  <div className="flex justify-between text-emerald-700 text-xs font-medium">
-                    <span>Driver Loyalty Discount ({pricing.loyaltyRate}%):</span>
-                    <span className="font-mono">-₱{pricing.discount.toFixed(2)}</span>
-                  </div>
-                )}
                 <div className="flex justify-between items-baseline pt-2 border-t border-emerald-200 text-slate-950 font-bold text-sm">
                   <span>Total Calculated Fee:</span>
                   <span className="font-mono text-lg text-emerald-900">₱{pricing.total.toFixed(2)}</span>
