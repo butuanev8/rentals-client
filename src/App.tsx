@@ -22,6 +22,7 @@ import { UnitInventoryView } from './components/inventory/UnitInventoryView';
 import { SocMonitoringView } from './components/inventory/SocMonitoringView';
 import { MaintenanceView } from './components/inventory/MaintenanceView';
 import { DriverListView } from './components/drivers/DriverListView';
+import { DriverRegistrationView } from './components/drivers/DriverRegistrationView';
 import { PaymentsView } from './components/payments/PaymentsView';
 import { ReportsView } from './components/reports/ReportsView';
 import { SettingsView } from './components/settings/SettingsView';
@@ -70,8 +71,9 @@ const AppContent: React.FC = () => {
       case 'maintenance':
         return <MaintenanceView />;
       case 'drivers':
-      case 'register-driver':
         return <DriverListView />;
+      case 'register-driver':
+        return <DriverRegistrationView />;
       case 'payments':
       case 'payment-reports':
         return currentTab === 'payments' ? <PaymentsView /> : <ReportsView />;

@@ -71,13 +71,30 @@ export interface UnitItem {
   remarks?: string;
 }
 
-export interface LoyaltyRecord {
+export interface RewardTransaction {
   id: string;
+  driverId: string;
+  driverName: string;
+  rentalId: string;
+  returnedBatteryPercentage: number;
+  rewardPointsEarned: number;
+  previousAccumulatedPoints: number;
+  updatedAccumulatedPoints: number;
   date: string;
-  rentalId?: string;
-  percentChange: number;
-  reason: string;
-  resultingPercent: number;
+  voucherIds: string[];
+}
+
+export type RewardVoucherStatus = 'AVAILABLE' | 'PRINTED' | 'REDEEMED';
+
+export interface RewardVoucher {
+  id: string;
+  driverId: string;
+  driverName: string;
+  earnedAt: string;
+  status: RewardVoucherStatus;
+  printedAt?: string;
+  redeemedAt?: string;
+  redeemedBy?: string;
 }
 
 export interface Driver {
@@ -92,8 +109,7 @@ export interface Driver {
   emergencyPhone: string;
   activeRentalId?: string;
   totalRentalsCount: number;
-  currentLoyaltyPercent: number; // e.g. 5.5% discount
-  loyaltyHistory: LoyaltyRecord[];
+  currentRewardPoints?: number;
   notes?: string;
 }
 
@@ -194,8 +210,5 @@ export interface SystemSettings {
   ebusDailyRate: number;    // e.g. 1800
   ecargoDailyRate: number;  // e.g. 600
   bundleDiscountPercent: number; // e.g. 10
-  loyaltyRatePerRental: number; // e.g. 1.0 (%)
-  bonusSocThreshold: number; // e.g. 25 (%)
-  bonusLoyaltyPercent: number; // e.g. 0.5 (%)
   criticalLowSocThreshold: number; // e.g. 5 (%)
 }

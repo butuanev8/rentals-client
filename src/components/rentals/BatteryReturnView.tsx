@@ -26,7 +26,9 @@ export const BatteryReturnView: React.FC = () => {
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [completedResult, setCompletedResult] = useState<{
     rental: RentalTransaction;
-    loyaltyGained?: number;
+    rewardPointsGained?: number;
+    vouchersEarned?: number;
+    remainingRewardPoints?: number;
   } | null>(null);
 
   // List of batteries currently in field
@@ -72,7 +74,9 @@ export const BatteryReturnView: React.FC = () => {
     if (res.success && res.rental) {
       setCompletedResult({
         rental: res.rental,
-        loyaltyGained: res.loyaltyGained
+        rewardPointsGained: res.rewardPointsGained,
+        vouchersEarned: res.vouchersEarned,
+        remainingRewardPoints: res.remainingRewardPoints
       });
       setErrorMessage(null);
       setBatteryInput('');
@@ -95,7 +99,7 @@ export const BatteryReturnView: React.FC = () => {
           Receive & Inspect Returned Battery
         </h2>
         <p className="text-xs text-slate-500 mt-1">
-          Scan battery code, check ending SOC level, inspect physical condition, and calculate driver loyalty points.
+          Scan the battery code, record its returned charge percentage, and inspect its condition. The percentage becomes reward progress after a successful return.
         </p>
 
         {/* Scan Input */}
@@ -158,10 +162,10 @@ export const BatteryReturnView: React.FC = () => {
               Battery has been returned by <strong>{completedResult.rental.driverName}</strong>. 
               Ending SOC: <strong className="font-mono">{completedResult.rental.endingSoc}%</strong>.
             </p>
-            {completedResult.loyaltyGained !== undefined && (
+            {completedResult.rewardPointsGained !== undefined && (
               <div className="mt-2 inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-900 bg-emerald-100/80 px-2.5 py-1 rounded-md">
                 <Award className="w-4 h-4 text-emerald-700" />
-                <span>Loyalty Reward: +{completedResult.loyaltyGained}% applied to driver account</span>
+                <span>Reward progress: +{completedResult.rewardPointsGained}% · {completedResult.vouchersEarned || 0} voucher{completedResult.vouchersEarned === 1 ? '' : 's'} earned · {completedResult.remainingRewardPoints || 0}% carried toward the next voucher</span>
               </div>
             )}
             <div className="mt-3 flex items-center gap-3">
@@ -243,7 +247,7 @@ export const BatteryReturnView: React.FC = () => {
                 <div>
                   <h4 className="font-bold text-slate-900 text-sm font-display">1. Ending State of Charge (%)</h4>
                   <p className="text-xs text-slate-600 mt-0.5">
-                    Record battery charge level upon receipt. Batteries returned &ge; 25% receive driver bonus loyalty credit.
+                    Record actual charge level upon receipt. The returned percentage is added to reward progress.
                   </p>
                 </div>
                 <div className="text-right">
@@ -365,7 +369,7 @@ export const BatteryReturnView: React.FC = () => {
                 className="inline-flex items-center gap-2 px-6 py-2.5 text-xs font-bold bg-blue-600 hover:bg-blue-500 text-white rounded-lg transition-colors cursor-pointer shadow-md"
               >
                 <CheckCircle2 className="w-4 h-4" />
-                <span>Confirm Battery Return & Award Loyalty</span>
+                <span>Confirm Battery Return &amp; Award Points</span>
               </button>
             </div>
           </div>

@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { useRental } from '../../context/RentalContext';
 import { 
   FileText, 
@@ -18,6 +18,8 @@ export const RentalHistoryView: React.FC = () => {
   const { 
     rentals, 
     currentBranch, 
+    dashboardDrilldown,
+    setDashboardDrilldown,
     setActiveRentalDetailModal, 
     setActiveVoucherModal,
     exportReportToCSV 
@@ -26,10 +28,16 @@ export const RentalHistoryView: React.FC = () => {
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<'All' | RentalStatus>('All');
   const [typeFilter, setTypeFilter] = useState<'All' | RentalType>('All');
+  const [dateFilter, setDateFilter] = useState(() => dashboardDrilldown?.date || '');
+
+  useEffect(() => {
+    if (dashboardDrilldown) setDashboardDrilldown(null);
+  }, []);
 
   const filteredHistory = useMemo(() => {
     return rentals.filter(r => {
       if (currentBranch !== 'All' && r.branch !== currentBranch) return false;
+      if (dateFilter && !r.rentalDate.startsWith(dateFilter)) return false;
       if (statusFilter !== 'All' && r.status !== statusFilter) return false;
       if (typeFilter !== 'All' && r.rentalType !== typeFilter) return false;
       if (searchQuery.trim()) {
@@ -44,7 +52,7 @@ export const RentalHistoryView: React.FC = () => {
       }
       return true;
     });
-  }, [rentals, currentBranch, statusFilter, typeFilter, searchQuery]);
+  }, [rentals, currentBranch, statusFilter, typeFilter, searchQuery, dateFilter]);
 
   const handleExport = () => {
     exportReportToCSV('rental_history', filteredHistory.map(r => ({
@@ -106,6 +114,15 @@ export const RentalHistoryView: React.FC = () => {
         </div>
 
         <div className="flex flex-wrap items-center gap-2 text-xs">
+          <label className="flex items-center gap-2 text-slate-600 font-medium">
+            <span>Date</span>
+            <input
+              type="date"
+              value={dateFilter}
+              onChange={(e) => setDateFilter(e.target.value)}
+              className="px-3 py-2 border border-slate-300 rounded-lg bg-white"
+            />
+          </label>
           <select
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value as any)}

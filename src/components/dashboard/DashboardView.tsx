@@ -30,6 +30,7 @@ export const DashboardView: React.FC = () => {
     currentBranch,
     currentRole,
     setCurrentTab,
+    setDashboardDrilldown,
     setActiveRentalDetailModal,
     setActiveVoucherModal,
     sendBatteryToCharging,
@@ -86,6 +87,13 @@ export const DashboardView: React.FC = () => {
       p.paymentDate.startsWith(new Date().toISOString().split("T")[0]),
     )
     .reduce((sum, p) => sum + p.amountPaid, 0);
+
+  const openMetric = (tab: string, filter: { status?: string; date?: string } = {}) => {
+    setDashboardDrilldown(Object.keys(filter).length ? filter : null);
+    setCurrentTab(tab);
+  };
+
+  const today = new Date().toISOString().split("T")[0];
 
   // Important Alerts:
   const criticalSocBatteries = filteredBatteries.filter((b) => b.soc < 5);
@@ -155,7 +163,7 @@ export const DashboardView: React.FC = () => {
         </div>
         <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3">
           {/* Batteries Summary */}
-          <div className="bg-white p-3.5 rounded-lg border border-slate-200">
+          <button type="button" disabled={!canAccessTab(currentRole, "batteries")} onClick={() => openMetric("batteries")} aria-label={`View all ${totalBatteries} batteries`} className="text-left bg-white p-3.5 rounded-lg border border-slate-200 hover:border-slate-400 hover:shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-700 disabled:cursor-not-allowed disabled:opacity-60">
             <div className="flex items-center justify-between text-slate-900 text-xs font-medium">
               <span>Total Batteries</span>
               <Battery className="w-4 h-4 text-slate-400" />
@@ -166,9 +174,9 @@ export const DashboardView: React.FC = () => {
               </span>
               <span className="text-[10px] text-slate-400">Target: 48</span>
             </div>
-          </div>
+          </button>
 
-          <div className="bg-white p-3.5 rounded-lg border border-slate-200">
+          <button type="button" disabled={!canAccessTab(currentRole, "batteries")} onClick={() => openMetric("batteries", { status: "Available" })} aria-label={`View ${availableBatteries} available batteries`} className="text-left bg-white p-3.5 rounded-lg border border-slate-200 hover:border-slate-400 hover:shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-700 disabled:cursor-not-allowed disabled:opacity-60">
             <div className="flex items-center justify-between text-slate-700 text-xs font-medium">
               <span>Available Batteries</span>
               <CheckCircle2 className="w-4 h-4 text-slate-600" />
@@ -181,9 +189,9 @@ export const DashboardView: React.FC = () => {
                 Ready
               </span>
             </div>
-          </div>
+          </button>
 
-          <div className="bg-white p-3.5 rounded-lg border border-slate-200">
+          <button type="button" disabled={!canAccessTab(currentRole, "batteries")} onClick={() => openMetric("batteries", { status: "Rented" })} aria-label={`View ${rentedBatteries} rented batteries`} className="text-left bg-white p-3.5 rounded-lg border border-slate-200 hover:border-slate-400 hover:shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-700 disabled:cursor-not-allowed disabled:opacity-60 ">
             <div className="flex items-center justify-between text-slate-700 text-xs font-medium">
               <span>Rented Batteries</span>
               <Clock className="w-4 h-4 text-slate-500" />
@@ -196,9 +204,9 @@ export const DashboardView: React.FC = () => {
                 In Field
               </span>
             </div>
-          </div>
+          </button>
 
-          <div className="bg-white p-3.5 rounded-lg border border-slate-200">
+          <button type="button" disabled={!canAccessTab(currentRole, "batteries")} onClick={() => openMetric("batteries", { status: "Charging" })} aria-label={`View ${chargingBatteries} charging batteries`} className="text-left bg-white p-3.5 rounded-lg border border-slate-200 hover:border-slate-400 hover:shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-700 disabled:cursor-not-allowed disabled:opacity-60">
             <div className="flex items-center justify-between text-slate-700 text-xs font-medium">
               <span>Charging Batteries</span>
               <BatteryCharging className="w-4 h-4 text-slate-500" />
@@ -211,9 +219,9 @@ export const DashboardView: React.FC = () => {
                 Bays
               </span>
             </div>
-          </div>
+          </button>
 
-          <div className="bg-white p-3.5 rounded-lg border border-slate-200">
+          <button type="button" disabled={!canAccessTab(currentRole, "batteries")} onClick={() => openMetric("batteries", { status: "Damaged" })} aria-label={`View ${damagedBatteries} damaged batteries`} className="text-left bg-white p-3.5 rounded-lg border border-slate-200 hover:border-slate-400 hover:shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-700 disabled:cursor-not-allowed disabled:opacity-60">
             <div className="flex items-center justify-between text-slate-700 text-xs font-medium">
               <span>Damaged Batteries</span>
               <AlertTriangle className="w-4 h-4 text-slate-600" />
@@ -226,10 +234,10 @@ export const DashboardView: React.FC = () => {
                 Quarantined
               </span>
             </div>
-          </div>
+          </button>
 
           {/* Units Summary */}
-          <div className="bg-white p-3.5 rounded-lg border border-slate-200">
+          <button type="button" disabled={!canAccessTab(currentRole, "units")} onClick={() => openMetric("units")} aria-label={`View all ${totalUnits} EV units`} className="text-left bg-white p-3.5 rounded-lg border border-slate-200 hover:border-slate-400 hover:shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-700 disabled:cursor-not-allowed disabled:opacity-60">
             <div className="flex items-center justify-between text-slate-900 text-xs font-medium">
               <span>Total EV Units</span>
               <Car className="w-4 h-4 text-slate-400" />
@@ -242,9 +250,9 @@ export const DashboardView: React.FC = () => {
                 Bikes/Cargo/Bus
               </span>
             </div>
-          </div>
+          </button>
 
-          <div className="bg-white p-3.5 rounded-lg border border-slate-200">
+          <button type="button" disabled={!canAccessTab(currentRole, "units")} onClick={() => openMetric("units", { status: "Available" })} aria-label={`View ${availableUnits} available EV units`} className="text-left bg-white p-3.5 rounded-lg border border-slate-200 hover:border-slate-400 hover:shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-700 disabled:cursor-not-allowed disabled:opacity-60">
             <div className="flex items-center justify-between text-slate-700 text-xs font-medium">
               <span>Available Units</span>
               <CheckCircle2 className="w-4 h-4 text-slate-600" />
@@ -257,9 +265,9 @@ export const DashboardView: React.FC = () => {
                 Deployed
               </span>
             </div>
-          </div>
+          </button>
 
-          <div className="bg-white p-3.5 rounded-lg border border-slate-200">
+          <button type="button" disabled={!canAccessTab(currentRole, "units")} onClick={() => openMetric("units", { status: "Rented" })} aria-label={`View ${rentedUnits} rented EV units`} className="text-left bg-white p-3.5 rounded-lg border border-slate-200 hover:border-slate-400 hover:shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-700 disabled:cursor-not-allowed disabled:opacity-60">
             <div className="flex items-center justify-between text-slate-700 text-xs font-medium">
               <span>Rented Units</span>
               <Clock className="w-4 h-4 text-slate-500" />
@@ -272,10 +280,10 @@ export const DashboardView: React.FC = () => {
                 On Trip
               </span>
             </div>
-          </div>
+          </button>
 
           {/* Daily Operations */}
-          <div className="bg-white p-3.5 rounded-lg border border-slate-200">
+          <button type="button" onClick={() => openMetric("active-rentals", { status: "Active" })} aria-label={`View ${activeRentals.length} active rentals`} className="text-left bg-white p-3.5 rounded-lg border border-slate-200 hover:border-slate-400 hover:shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-700">
             <div className="flex items-center justify-between text-slate-600 text-xs font-medium">
               <span>Active Rentals</span>
               <Zap className="w-4 h-4 text-slate-500" />
@@ -286,9 +294,9 @@ export const DashboardView: React.FC = () => {
               </span>
               <span className="text-[10px] text-slate-500">Live</span>
             </div>
-          </div>
+          </button>
 
-          <div className="bg-white p-3.5 rounded-lg border border-slate-200">
+          <button type="button" onClick={() => openMetric("rental-history", { date: today })} aria-label={`View ${todayRentals.length} rentals issued today`} className="text-left bg-white p-3.5 rounded-lg border border-slate-200 hover:border-slate-400 hover:shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-700">
             <div className="flex items-center justify-between text-slate-600 text-xs font-medium">
               <span>Today's Rentals</span>
               <TrendingUp className="w-4 h-4 text-emerald-600" />
@@ -299,9 +307,9 @@ export const DashboardView: React.FC = () => {
               </span>
               <span className="text-[10px] text-slate-500">Issued</span>
             </div>
-          </div>
+          </button>
 
-          {canAccessTab(currentRole, "payments") && <div className="bg-white p-3.5 rounded-lg border border-slate-200 shadow-sm hover:shadow-md transition-shadow bg-slate-50/50">
+          {canAccessTab(currentRole, "payments") && <button type="button" onClick={() => openMetric("payments", { date: today })} aria-label={`View today's collection of ₱${todayCollection.toFixed(2)}`} className="text-left bg-white p-3.5 rounded-lg border border-slate-200 shadow-sm hover:shadow-md transition-shadow bg-slate-50/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-700">
             <div className="flex items-center justify-between text-slate-800 text-xs font-semibold">
               <span>Today's Collection</span>
               <Receipt className="w-4 h-4 text-slate-600" />
@@ -317,7 +325,7 @@ export const DashboardView: React.FC = () => {
                 Recorded
               </span>
             </div>
-          </div>}
+          </button>}
         </div>
       </div>
 

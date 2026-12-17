@@ -205,12 +205,6 @@ export const RentalDetailModal: React.FC = () => {
               <span>Base Rental Fee:</span>
               <span className="font-mono">₱{rental.baseRentalFee.toFixed(2)}</span>
             </div>
-            {rental.loyaltyDiscountAmount > 0 && (
-              <div className="flex justify-between text-emerald-700">
-                <span>Driver Loyalty Discount:</span>
-                <span className="font-mono">-₱{rental.loyaltyDiscountAmount.toFixed(2)}</span>
-              </div>
-            )}
             <div className="flex justify-between font-bold text-sm text-slate-900 pt-1 border-t border-slate-100">
               <span>Total Amount Due:</span>
               <span className="font-mono">₱{rental.totalAmountDue.toFixed(2)}</span>

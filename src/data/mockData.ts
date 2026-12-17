@@ -6,9 +6,6 @@ export const defaultSettings: SystemSettings = {
   ebusDailyRate: 1800,
   ecargoDailyRate: 600,
   bundleDiscountPercent: 10,
-  loyaltyRatePerRental: 1.0,
-  bonusSocThreshold: 25,
-  bonusLoyaltyPercent: 0.5,
   criticalLowSocThreshold: 5,
 };
 
@@ -381,11 +378,7 @@ export const initialDrivers: Driver[] = [
     emergencyPhone: '0917-555-8913',
     activeRentalId: 'TRX-2026-0831',
     totalRentalsCount: 14,
-    currentLoyaltyPercent: 6.5,
-    loyaltyHistory: [
-      { id: 'lh-1', date: '2026-10-15', rentalId: 'TRX-2026-0720', percentChange: 1.5, reason: 'On-time return with SOC > 30%', resultingPercent: 5.0 },
-      { id: 'lh-2', date: '2026-10-29', rentalId: 'TRX-2026-0788', percentChange: 1.5, reason: 'Completed rental in clean condition', resultingPercent: 6.5 }
-    ],
+    currentRewardPoints: 0,
     notes: 'Trusted delivery rider. Always returns batteries above 20% SOC.'
   },
   {
@@ -400,11 +393,7 @@ export const initialDrivers: Driver[] = [
     emergencyPhone: '0922-811-4430',
     activeRentalId: 'TRX-2026-0834',
     totalRentalsCount: 9,
-    currentLoyaltyPercent: 4.0,
-    loyaltyHistory: [
-      { id: 'lh-3', date: '2026-10-12', rentalId: 'TRX-2026-0715', percentChange: 1.0, reason: 'Completed rental', resultingPercent: 3.0 },
-      { id: 'lh-4', date: '2026-10-26', rentalId: 'TRX-2026-0775', percentChange: 1.0, reason: 'Completed rental', resultingPercent: 4.0 }
-    ],
+    currentRewardPoints: 0,
     notes: 'E-cargo delivery driver for local produce markets.'
   },
   {
@@ -419,11 +408,7 @@ export const initialDrivers: Driver[] = [
     emergencyPhone: '0918-943-7725',
     activeRentalId: 'TRX-2026-0838',
     totalRentalsCount: 22,
-    currentLoyaltyPercent: 10.0,
-    loyaltyHistory: [
-      { id: 'lh-5', date: '2026-10-20', rentalId: 'TRX-2026-0750', percentChange: 1.5, reason: 'Consistent timely return bonus', resultingPercent: 9.0 },
-      { id: 'lh-6', date: '2026-11-01', rentalId: 'TRX-2026-0810', percentChange: 1.0, reason: 'Tier VIP loyalty award', resultingPercent: 10.0 }
-    ],
+    currentRewardPoints: 0,
     notes: 'Community shuttle pilot. Highest rental track record.'
   },
   {
@@ -438,10 +423,7 @@ export const initialDrivers: Driver[] = [
     emergencyPhone: '0927-410-9980',
     activeRentalId: 'TRX-2026-0840',
     totalRentalsCount: 5,
-    currentLoyaltyPercent: 2.0,
-    loyaltyHistory: [
-      { id: 'lh-7', date: '2026-10-05', rentalId: 'TRX-2026-0680', percentChange: 1.0, reason: 'First month completion', resultingPercent: 2.0 }
-    ],
+    currentRewardPoints: 0,
     notes: 'Freelance courier rider.'
   },
   {
@@ -455,10 +437,7 @@ export const initialDrivers: Driver[] = [
     emergencyContact: 'Cynthia Santos (Spouse)',
     emergencyPhone: '0908-333-1205',
     totalRentalsCount: 7,
-    currentLoyaltyPercent: 3.0,
-    loyaltyHistory: [
-      { id: 'lh-8', date: '2026-11-06', rentalId: 'TRX-2026-0819', percentChange: -0.5, reason: 'Returned with depleted battery (4% SOC)', resultingPercent: 3.0 }
-    ],
+    currentRewardPoints: 0,
     notes: 'Reminded about returning battery before 10% SOC to preserve cell longevity.'
   },
   {
@@ -472,10 +451,7 @@ export const initialDrivers: Driver[] = [
     emergencyContact: 'Rolando Flores (Father)',
     emergencyPhone: '0919-874-5510',
     totalRentalsCount: 3,
-    currentLoyaltyPercent: 1.5,
-    loyaltyHistory: [
-      { id: 'lh-9', date: '2026-10-18', rentalId: 'TRX-2026-0744', percentChange: 1.0, reason: 'Rental completed', resultingPercent: 1.5 }
-    ],
+    currentRewardPoints: 0,
     notes: 'Delivery driver. New profile.'
   }
 ];

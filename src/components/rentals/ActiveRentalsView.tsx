@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { useRental } from '../../context/RentalContext';
 import { 
   PlayCircle, 
@@ -23,6 +23,8 @@ export const ActiveRentalsView: React.FC = () => {
     rentals, 
     batteries, 
     currentBranch, 
+    dashboardDrilldown,
+    setDashboardDrilldown,
     setActiveRentalDetailModal, 
     setActiveVoucherModal, 
     setCurrentTab,
@@ -31,7 +33,13 @@ export const ActiveRentalsView: React.FC = () => {
 
   const [searchQuery, setSearchQuery] = useState('');
   const [typeFilter, setTypeFilter] = useState<'All' | RentalType>('All');
-  const [statusFilter, setStatusFilter] = useState<'All' | 'Active' | 'Reserved'>('All');
+  const [statusFilter, setStatusFilter] = useState<'All' | 'Active' | 'Reserved'>(() =>
+    (dashboardDrilldown?.status as 'Active' | undefined) || 'All',
+  );
+
+  useEffect(() => {
+    if (dashboardDrilldown) setDashboardDrilldown(null);
+  }, []);
 
   // Filter rentals
   const filteredRentals = useMemo(() => {

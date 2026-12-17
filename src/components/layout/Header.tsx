@@ -87,7 +87,7 @@ export const Header: React.FC<HeaderProps> = ({ setMobileOpen }) => {
       case "inventory-reports":
         return ["Reports", "Fleet Availability"];
       case "loyalty-reports":
-        return ["Reports", "Driver Loyalty Rewards"];
+        return ["Reports", "Driver Reward Vouchers"];
       case "settings":
         return ["System", "Configuration & Pricing Rates"];
       case "staff-accounts":

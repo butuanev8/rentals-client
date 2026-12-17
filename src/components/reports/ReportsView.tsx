@@ -19,7 +19,7 @@ import {
 type ReportCategory = 'rentals' | 'financial' | 'inventory' | 'loyalty';
 
 export const ReportsView: React.FC = () => {
-  const { rentals, payments, batteries, units, drivers, currentBranch, exportReportToCSV } = useRental();
+  const { rentals, payments, batteries, units, drivers, rewardVouchers, currentBranch, exportReportToCSV } = useRental();
 
   const [category, setCategory] = useState<ReportCategory>('rentals');
   const [subType, setSubType] = useState<string>('all');
@@ -136,7 +136,9 @@ export const ReportsView: React.FC = () => {
         DriverID: d.id,
         Name: d.name,
         TotalRentals: d.totalRentalsCount,
-        LoyaltyDiscount: `${d.currentLoyaltyPercent}%`,
+        RewardProgress: `${d.currentRewardPoints ?? 0}%`,
+        VouchersEarned: rewardVouchers.filter(voucher => voucher.driverId === d.id).length,
+        VouchersAvailable: rewardVouchers.filter(voucher => voucher.driverId === d.id && voucher.status !== 'REDEEMED').length,
         Branch: d.branch
       }));
     }
@@ -157,7 +159,7 @@ export const ReportsView: React.FC = () => {
             Reports & Operational Statements
           </h2>
           <p className="text-xs text-slate-500 mt-1">
-            Export formatted audit summaries for operations, revenue collections, fleet health, and driver loyalty.
+            Export formatted summaries for rentals, revenue, fleet health, and driver reward vouchers.
           </p>
         </div>
 
@@ -185,7 +187,7 @@ export const ReportsView: React.FC = () => {
           { id: 'rentals', label: 'Rental Operations', icon: FileText },
           { id: 'financial', label: 'Financial & Collections', icon: CreditCard },
           { id: 'inventory', label: 'Fleet & Availability', icon: Layers },
-          { id: 'loyalty', label: 'Driver Loyalty Standing', icon: ShieldCheck },
+          { id: 'loyalty', label: 'Driver Reward Standing', icon: ShieldCheck },
         ].map(cat => {
           const Icon = cat.icon;
           const isActive = category === cat.id;
@@ -397,7 +399,9 @@ export const ReportsView: React.FC = () => {
                   <th className="px-4 py-3">Contact</th>
                   <th className="px-4 py-3">Home Branch</th>
                   <th className="px-4 py-3 text-center">Completed Rentals</th>
-                  <th className="px-4 py-3 text-center">Loyalty Discount Rate</th>
+                  <th className="px-4 py-3 text-center">Reward Progress</th>
+                  <th className="px-4 py-3 text-center">Vouchers Earned</th>
+                  <th className="px-4 py-3 text-center">Available</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
@@ -408,9 +412,9 @@ export const ReportsView: React.FC = () => {
                     <td className="px-4 py-2.5 font-mono text-slate-600">{d.contactNumber}</td>
                     <td className="px-4 py-2.5 text-slate-600">{d.branch}</td>
                     <td className="px-4 py-2.5 text-center font-mono font-bold">{d.totalRentalsCount}</td>
-                    <td className="px-4 py-2.5 text-center font-mono font-bold text-slate-800">
-                      {d.currentLoyaltyPercent}%
-                    </td>
+                    <td className="px-4 py-2.5 text-center font-mono font-bold text-slate-800">{d.currentRewardPoints ?? 0}%</td>
+                    <td className="px-4 py-2.5 text-center font-mono font-bold text-slate-800">{rewardVouchers.filter(voucher => voucher.driverId === d.id).length}</td>
+                    <td className="px-4 py-2.5 text-center font-mono font-bold text-emerald-800">{rewardVouchers.filter(voucher => voucher.driverId === d.id && voucher.status !== 'REDEEMED').length}</td>
                   </tr>
                 ))}
               </tbody>

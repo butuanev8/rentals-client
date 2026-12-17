@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { useRental } from '../../context/RentalContext';
 import { 
   Battery, 
@@ -23,6 +23,8 @@ export const BatteryInventoryView: React.FC = () => {
   const { 
     batteries, 
     currentBranch, 
+    dashboardDrilldown,
+    setDashboardDrilldown,
     updateBatteryStatus, 
     sendBatteryToCharging, 
     setCurrentTab, 
@@ -31,8 +33,14 @@ export const BatteryInventoryView: React.FC = () => {
   } = useRental();
 
   const [searchQuery, setSearchQuery] = useState('');
-  const [statusFilter, setStatusFilter] = useState<'All' | BatteryStatus>('All');
+  const [statusFilter, setStatusFilter] = useState<'All' | BatteryStatus>(() =>
+    (dashboardDrilldown?.status as BatteryStatus | undefined) || 'All',
+  );
   const [selectedBattery, setSelectedBattery] = useState<BatteryItem | null>(null);
+
+  useEffect(() => {
+    if (dashboardDrilldown) setDashboardDrilldown(null);
+  }, []);
 
   // Filtered batteries
   const filteredBatteries = useMemo(() => {
