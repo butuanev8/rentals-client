@@ -28,6 +28,9 @@ import {
   initialActivities 
 } from '../data/mockData';
 import { normalizePersonName } from '../utils/normalizePersonName';
+import { validateDriverRegistration } from '../utils/driverValidation';
+
+export const MIN_BATTERY_READY_SOC = 85;
 
 interface RentalContextType {
   // Data
@@ -123,7 +126,7 @@ interface RentalContextType {
     emergencyContact: string;
     emergencyPhone: string;
     notes?: string;
-  }) => Driver;
+  }) => { success: boolean; driver?: Driver; error?: string };
 
   updateDriver: (id: string, updates: Partial<Driver>) => void;
   updateBatteryStatus: (id: string, status: BatteryStatus, condition?: BatteryCondition, damageNotes?: string) => void;
@@ -559,7 +562,7 @@ export const RentalProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       nextBatteryStatus = 'Damaged';
     } else if (data.condition === 'Needs Inspection') {
       nextBatteryStatus = 'Maintenance';
-    } else if (data.endingSoc < 85) {
+    } else if (data.endingSoc < MIN_BATTERY_READY_SOC) {
       nextBatteryStatus = 'Charging';
     }
 
@@ -818,6 +821,9 @@ export const RentalProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     emergencyPhone: string;
     notes?: string;
   }) => {
+    const validationError = validateDriverRegistration(driverData, drivers);
+    if (validationError) return { success: false, error: validationError };
+
     const normalizedName = normalizePersonName(driverData.name);
     const newId = `DRV-${1000 + drivers.length + 1}`;
     const newDriver: Driver = {
@@ -838,7 +844,7 @@ export const RentalProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     setDrivers(prev => [newDriver, ...prev]);
     addActivity('Driver Registered', `Enrolled new driver ${newDriver.name} (${newDriver.id})`, newDriver.id, driverData.branch);
 
-    return newDriver;
+    return { success: true, driver: newDriver };
   };
 
   const updateDriver = (id: string, updates: Partial<Driver>) => {
@@ -875,6 +881,12 @@ export const RentalProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   };
 
   const updateBatteryStatus = (id: string, status: BatteryStatus, condition?: BatteryCondition, damageNotes?: string) => {
+    const battery = batteries.find(item => item.id === id);
+    if (
+      status === 'Available' &&
+      (!battery || battery.soc < MIN_BATTERY_READY_SOC || battery.status === 'Rented' || battery.status === 'Reserved')
+    ) return;
+
     setBatteries(prev => prev.map(b => b.id === id ? {
       ...b,
       status,

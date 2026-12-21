@@ -1,5 +1,5 @@
 import React, { useState, useMemo, useEffect } from 'react';
-import { useRental } from '../../context/RentalContext';
+import { MIN_BATTERY_READY_SOC, useRental } from '../../context/RentalContext';
 import { 
   Battery, 
   Search, 
@@ -19,6 +19,13 @@ import {
 } from 'lucide-react';
 import { BatteryItem, BatteryStatus, BatteryCondition } from '../../types';
 
+const BATTERIES_IN_YARD: BatteryStatus[] = ['Available', 'Charging', 'Damaged', 'Maintenance'];
+
+type BatteryNoteAction = {
+  battery: BatteryItem;
+  kind: 'damage' | 'maintenance';
+};
+
 export const BatteryInventoryView: React.FC = () => {
   const { 
     batteries, 
@@ -37,6 +44,8 @@ export const BatteryInventoryView: React.FC = () => {
     (dashboardDrilldown?.status as BatteryStatus | undefined) || 'All',
   );
   const [selectedBattery, setSelectedBattery] = useState<BatteryItem | null>(null);
+  const [noteAction, setNoteAction] = useState<BatteryNoteAction | null>(null);
+  const [noteText, setNoteText] = useState('');
 
   useEffect(() => {
     if (dashboardDrilldown) setDashboardDrilldown(null);
@@ -236,8 +245,11 @@ export const BatteryInventoryView: React.FC = () => {
                           {b.status === 'Charging' && (
                             <button
                               onClick={() => updateBatteryStatus(b.id, 'Available')}
-                              title="Mark Fully Charged & Ready"
-                              className="px-2 py-0.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded text-[10px] font-medium cursor-pointer"
+                              disabled={b.soc < MIN_BATTERY_READY_SOC}
+                              title={b.soc < MIN_BATTERY_READY_SOC
+                                ? `Battery must reach at least ${MIN_BATTERY_READY_SOC}% SOC to be ready.`
+                                : 'Mark Fully Charged & Ready'}
+                              className="px-2 py-0.5 bg-emerald-600 hover:bg-emerald-500 disabled:bg-slate-300 disabled:hover:bg-slate-300 disabled:cursor-not-allowed text-white rounded text-[10px] font-medium cursor-pointer"
                             >
                               Ready
                             </button>
@@ -256,8 +268,8 @@ export const BatteryInventoryView: React.FC = () => {
                           {b.status !== 'Damaged' && (
                             <button
                               onClick={() => {
-                                const note = prompt(`Enter damage notes for ${b.code}:`);
-                                if (note) updateBatteryStatus(b.id, 'Damaged', 'Damaged', note);
+                                setNoteText('');
+                                setNoteAction({ battery: b, kind: 'damage' });
                               }}
                               title="Mark Damaged"
                               className="p-1.5 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded cursor-pointer"
@@ -371,29 +383,36 @@ export const BatteryInventoryView: React.FC = () => {
 
               {/* Status Update Actions */}
               <div className="pt-2 border-t border-slate-200 flex flex-wrap gap-2">
+                {BATTERIES_IN_YARD.includes(selectedBattery.status) && (
+                  <>
+                    <button
+                      onClick={() => {
+                        sendBatteryToCharging(selectedBattery.id);
+                        setSelectedBattery(null);
+                      }}
+                      className="px-3 py-1.5 bg-amber-500 hover:bg-amber-400 text-white rounded font-medium cursor-pointer"
+                    >
+                      Send to Charging Bay
+                    </button>
+                    <button
+                      onClick={() => {
+                        updateBatteryStatus(selectedBattery.id, 'Available', 'Good');
+                        setSelectedBattery(null);
+                      }}
+                      disabled={selectedBattery.soc < MIN_BATTERY_READY_SOC}
+                      title={selectedBattery.soc < MIN_BATTERY_READY_SOC
+                        ? `Battery must reach at least ${MIN_BATTERY_READY_SOC}% SOC to be available.`
+                        : undefined}
+                      className="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-500 disabled:bg-slate-300 disabled:hover:bg-slate-300 disabled:cursor-not-allowed text-white rounded font-medium cursor-pointer"
+                    >
+                      Mark Available & Healthy
+                    </button>
+                  </>
+                )}
                 <button
                   onClick={() => {
-                    sendBatteryToCharging(selectedBattery.id);
-                    setSelectedBattery(null);
-                  }}
-                  className="px-3 py-1.5 bg-amber-500 hover:bg-amber-400 text-white rounded font-medium cursor-pointer"
-                >
-                  Send to Charging Bay
-                </button>
-                <button
-                  onClick={() => {
-                    updateBatteryStatus(selectedBattery.id, 'Available', 'Good');
-                    setSelectedBattery(null);
-                  }}
-                  className="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded font-medium cursor-pointer"
-                >
-                  Mark Available & Healthy
-                </button>
-                <button
-                  onClick={() => {
-                    const note = prompt('Describe maintenance issue:');
-                    if (note) updateBatteryStatus(selectedBattery.id, 'Maintenance', 'Needs Inspection', note);
-                    setSelectedBattery(null);
+                    setNoteText('');
+                    setNoteAction({ battery: selectedBattery, kind: 'maintenance' });
                   }}
                   className="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-white rounded font-medium cursor-pointer"
                 >
@@ -410,6 +429,83 @@ export const BatteryInventoryView: React.FC = () => {
                 Close Panel
               </button>
             </div>
+          </div>
+        </div>
+      )}
+
+      {noteAction && (
+        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="battery-note-title"
+            className="w-full max-w-md overflow-hidden rounded-xl border border-slate-200 bg-white shadow-2xl"
+          >
+            <div className="flex items-center justify-between bg-slate-900 px-5 py-4 text-white">
+              <div>
+                <h2 id="battery-note-title" className="font-semibold">
+                  {noteAction.kind === 'damage' ? 'Record Battery Damage' : 'Flag for Maintenance'}
+                </h2>
+                <p className="mt-0.5 text-xs text-slate-300">{noteAction.battery.code}</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setNoteAction(null)}
+                aria-label="Close dialog"
+                className="rounded p-1 text-slate-300 hover:bg-slate-800 hover:text-white"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+            <form
+              onSubmit={event => {
+                event.preventDefault();
+                const note = noteText.trim();
+                if (!note) return;
+                if (noteAction.kind === 'damage') {
+                  updateBatteryStatus(noteAction.battery.id, 'Damaged', 'Damaged', note);
+                } else {
+                  updateBatteryStatus(noteAction.battery.id, 'Maintenance', 'Needs Inspection', note);
+                  setSelectedBattery(null);
+                }
+                setNoteAction(null);
+                setNoteText('');
+              }}
+            >
+              <div className="space-y-2 p-5">
+                <label htmlFor="battery-note" className="block text-sm font-medium text-slate-800">
+                  {noteAction.kind === 'damage' ? 'Damage notes' : 'Maintenance issue'}
+                </label>
+                <textarea
+                  id="battery-note"
+                  autoFocus
+                  required
+                  rows={4}
+                  value={noteText}
+                  onChange={event => setNoteText(event.target.value)}
+                  placeholder={noteAction.kind === 'damage'
+                    ? 'Describe the damage and where it was found…'
+                    : 'Describe the issue that needs inspection…'}
+                  className="w-full resize-y rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+                />
+              </div>
+              <div className="flex justify-end gap-2 border-t border-slate-200 bg-slate-50 px-5 py-3">
+                <button
+                  type="button"
+                  onClick={() => setNoteAction(null)}
+                  className="rounded-lg border border-slate-300 px-3 py-2 text-sm font-medium text-slate-700 hover:bg-white"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={!noteText.trim()}
+                  className="rounded-lg bg-slate-900 px-3 py-2 text-sm font-medium text-white hover:bg-slate-800 disabled:cursor-not-allowed disabled:bg-slate-300"
+                >
+                  Save note
+                </button>
+              </div>
+            </form>
           </div>
         </div>
       )}

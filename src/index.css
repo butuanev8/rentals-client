@@ -89,12 +89,94 @@ button:focus-visible {
   outline-offset: 2px;
 }
 
+select:not([data-native-arrow="none"]) {
+  appearance: none;
+  padding-right: 2.5rem !important;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none'%3E%3Cpath d='m6 8 4 4 4-4' stroke='%2364748b' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.75rem center;
+  background-size: 1rem;
+}
+
+select[data-native-arrow="none"] {
+  background-image: none;
+}
+
 /* Print specific styles for rental vouchers and payment receipts */
 .reward-voucher-print-view {
   display: none;
 }
 
 @media print {
+  @page voucher {
+    size: A4 portrait;
+    margin: 0;
+  }
+  @page reward {
+    size: A4 portrait;
+    margin: 0;
+  }
+  @page report {
+    size: A4 landscape;
+    margin: 10mm;
+  }
+  body.voucher-printing #root {
+    position: fixed !important;
+    inset: 0 !important;
+    width: 100% !important;
+    height: 100% !important;
+    overflow: hidden !important;
+  }
+  body.voucher-printing #root * {
+    visibility: hidden !important;
+  }
+  body.voucher-printing #root .voucher-modal-overlay,
+  body.voucher-printing #root .voucher-modal-overlay * {
+    visibility: visible !important;
+  }
+  .voucher-modal-overlay {
+    page: voucher;
+    position: fixed !important;
+    inset: 0 !important;
+    display: block !important;
+    overflow: visible !important;
+    padding: 0 !important;
+    background: transparent !important;
+  }
+  .voucher-modal-shell {
+    display: block !important;
+    width: 100% !important;
+    max-width: none !important;
+    height: auto !important;
+    max-height: none !important;
+    overflow: visible !important;
+    margin: 0 !important;
+    border: 0 !important;
+    box-shadow: none !important;
+  }
+  .voucher-scroll-area {
+    min-height: auto !important;
+    overflow: visible !important;
+    padding: 10mm !important;
+  }
+  .voucher-tagline {
+    display: none !important;
+  }
+  .voucher-barcode-bars {
+    height: 10mm !important;
+    width: 80% !important;
+    margin: 0 auto 2mm !important;
+    opacity: 1 !important;
+  }
+  .voucher-barcode-bar {
+    flex: none !important;
+    background: #0f172a !important;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+  .voucher-signatures {
+    break-inside: avoid;
+  }
   body {
     background: #ffffff !important;
     color: #000000 !important;
@@ -110,24 +192,88 @@ button:focus-visible {
     box-shadow: none !important;
     page-break-inside: avoid;
   }
+  body.report-printing #root .app-shell {
+    display: block !important;
+    width: 100% !important;
+    min-height: 0 !important;
+    background: #ffffff !important;
+  }
+  body.report-printing #root .app-shell > :not(.app-content) {
+    display: none !important;
+  }
+  body.report-printing #root .app-content {
+    display: block !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    padding: 0 !important;
+  }
+  body.report-printing #root .app-content > header {
+    display: none !important;
+  }
+  body.report-printing #root .app-content > main {
+    display: block !important;
+    width: 100% !important;
+    max-width: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: visible !important;
+  }
+  body.report-printing #root .reports-view > :not(#report-print) {
+    display: none !important;
+  }
+  body.report-printing #root #report-print {
+    page: report;
+    display: block !important;
+    width: 100% !important;
+    max-width: none !important;
+    height: auto !important;
+    margin: 0 !important;
+    overflow: visible !important;
+    border: 0 !important;
+    box-shadow: none !important;
+    break-inside: auto !important;
+    page-break-inside: auto !important;
+  }
+  body.report-printing #root #report-print table {
+    width: 100% !important;
+  }
+  body.report-printing #root #report-print > .overflow-x-auto {
+    overflow: visible !important;
+  }
+  body.report-printing #root #report-print tr {
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+  }
   @page {
     size: A4 portrait;
     margin: 16mm;
   }
+  body.reward-voucher-printing #root {
+    position: fixed !important;
+    inset: 0 !important;
+    width: 100% !important;
+    height: 100% !important;
+    overflow: hidden !important;
+  }
   body.reward-voucher-printing #root * {
     visibility: hidden !important;
   }
-  body.reward-voucher-printing #reward-print,
-  body.reward-voucher-printing #reward-print * {
+  body.reward-voucher-printing #root #reward-print,
+  body.reward-voucher-printing #root #reward-print * {
     visibility: visible !important;
   }
-  body.reward-voucher-printing #reward-print {
+  body.reward-voucher-printing #root #reward-print {
+    page: reward;
     display: block !important;
     position: absolute;
     inset: 0;
     width: 100%;
-    min-height: 240mm;
+    height: 100%;
+    min-height: 0;
+    margin: 0;
     padding: 12mm;
+    box-sizing: border-box;
+    overflow: hidden;
     background: #ffffff !important;
     color: #000000 !important;
   }

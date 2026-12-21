@@ -200,7 +200,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
         }`}
       >
         {/* Brand Header */}
-        <div className="h-14 px-4 flex items-center justify-between border-b border-slate-200/80 bg-slate-50 shrink-0">
+        <div className=" px-4 py-3 flex items-center justify-between border-b border-slate-200/80 bg-slate-50 shrink-0">
           <div className="flex items-center gap-2">
             <div className="w-10 h-10 rounded-lg bg-white flex items-center justify-center">
 
