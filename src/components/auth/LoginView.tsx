@@ -1,17 +1,15 @@
 import React, { FormEvent, useState } from "react";
-import {
-  ArrowRight,
-  Eye,
-  EyeOff,
-  LockKeyhole,
-  MapPin,
-} from "lucide-react";
+import { ArrowRight, Eye, EyeOff, LockKeyhole, MapPin } from "lucide-react";
 import Logo from "../../assets/img/ButuanEvLogo.png";
 import { BranchName, UserRole } from "../../types";
 import { getAccountForEmail } from "../../auth/accounts";
 
 interface LoginViewProps {
-  onSignIn: (role: UserRole, branch: "All" | BranchName, staffName: string) => void;
+  onSignIn: (
+    role: UserRole,
+    branch: "All" | BranchName,
+    staffName: string,
+  ) => void;
 }
 
 export const LoginView: React.FC<LoginViewProps> = ({ onSignIn }) => {
@@ -93,11 +91,19 @@ export const LoginView: React.FC<LoginViewProps> = ({ onSignIn }) => {
         <div className="w-full max-w-[440px]">
           <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-[0_18px_45px_-28px_rgba(15,23,42,0.35)] sm:p-9">
             <div className="mb-7">
+              <picture className="flex justify-center">
+                <img
+                  src={Logo}
+                  alt="ButuanEV"
+                  className="h-28 w-28 rounded-lg bg-white object-cover"
+                />
+              </picture>
               <h2 className="font-display text-2xl font-bold tracking-tight text-slate-950">
                 Sign in to your workspace
               </h2>
               <p className="mt-2 text-sm leading-6 text-slate-600">
-                Your workspace is selected automatically from your account email.
+                Your workspace is selected automatically from your account
+                email.
               </p>
             </div>
 
@@ -159,76 +165,6 @@ export const LoginView: React.FC<LoginViewProps> = ({ onSignIn }) => {
                   </button>
                 </div>
               </div>
-
-              {/* <div className="grid gap-4 sm:grid-cols-2">
-                <div>
-                  <label
-                    htmlFor="login-role"
-                    className="mb-1.5 block text-sm font-semibold text-slate-700"
-                  >
-                    Preview role
-                  </label>
-                  <div className="relative">
-                    <select
-                      id="login-role"
-                      value={role}
-                      onChange={(event) =>
-                        setRole(event.target.value as UserRole)
-                      }
-                      className="h-11 w-full appearance-none rounded-lg border border-slate-300 bg-white pl-3 pr-9 text-sm text-slate-800 outline-none transition focus:border-[var(--logo-primary)] focus:ring-4 focus:ring-cyan-100"
-                    >
-                      <option value="Cashier">Cashier</option>
-                      <option value="Battery Releasing Officer">
-                        Releasing Officer
-                      </option>
-                      <option value="Branch Personnel">Branch Personnel</option>
-                      <option value="Administrator">Administrator</option>
-                    </select>
-                    <ChevronDown
-                      className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500"
-                      aria-hidden="true"
-                    />
-                  </div>
-                </div>
-                <div>
-                  <label
-                    htmlFor="login-branch"
-                    className="mb-1.5 block text-sm font-semibold text-slate-700"
-                  >
-                    Branch
-                  </label>
-                  <div className="relative">
-                    <select
-                      id="login-branch"
-                      value={branch}
-                      onChange={(event) =>
-                        setBranch(event.target.value as BranchName)
-                      }
-                      disabled={role === "Administrator"}
-                      className="h-11 w-full appearance-none rounded-lg border border-slate-300 bg-white pl-3 pr-9 text-sm text-slate-800 outline-none transition focus:border-[var(--logo-primary)] focus:ring-4 focus:ring-cyan-100 disabled:bg-slate-100 disabled:text-slate-500"
-                    >
-                      <option value="Branch 1 - Main Hub">
-                        Branch 1 · Main Hub
-                      </option>
-                      <option value="Branch 2 - Metro Station">
-                        Branch 2 · Metro Station
-                      </option>
-                    </select>
-                    <ChevronDown
-                      className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500"
-                      aria-hidden="true"
-                    />
-                  </div>
-                </div>
-              </div> */}
-
-              {/* <p
-                className="-mt-2 text-xs leading-5 text-slate-500"
-                aria-live="polite"
-              >
-                {roleDescriptions[role]}
-              </p> */}
-
               {error && (
                 <p
                   role="alert"

@@ -18,6 +18,7 @@ import { BatteryReleaseView } from './components/rentals/BatteryReleaseView';
 import { BatteryReturnView } from './components/rentals/BatteryReturnView';
 import { UnitReleaseReturnView } from './components/rentals/UnitReleaseReturnView';
 import { BatteryInventoryView } from './components/inventory/BatteryInventoryView';
+import { InventorySummaryView } from './components/inventory/InventorySummaryView';
 import { UnitInventoryView } from './components/inventory/UnitInventoryView';
 import { SocMonitoringView } from './components/inventory/SocMonitoringView';
 import { MaintenanceView } from './components/inventory/MaintenanceView';
@@ -62,8 +63,9 @@ const AppContent: React.FC = () => {
       case 'unit-release-return':
         return <UnitReleaseReturnView />;
       case 'batteries':
-      case 'inventory-summary':
         return <BatteryInventoryView />;
+      case 'inventory-summary':
+        return <InventorySummaryView />;
       case 'units':
         return <UnitInventoryView />;
       case 'soc-monitoring':
@@ -95,12 +97,12 @@ const AppContent: React.FC = () => {
   }
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900 flex">
+    <div className="app-shell min-h-screen bg-slate-50 text-slate-900 flex">
       {/* Sidebar Navigation */}
       <Sidebar mobileOpen={mobileOpen} setMobileOpen={setMobileOpen} />
 
       {/* Main Content Area */}
-      <div className="flex-1 flex flex-col min-w-0 lg:pl-64">
+      <div className="app-content flex-1 flex flex-col min-w-0 lg:pl-64">
         {/* Top Header */}
         <Header setMobileOpen={setMobileOpen} />
 

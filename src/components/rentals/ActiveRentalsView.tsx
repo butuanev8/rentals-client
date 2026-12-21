@@ -118,12 +118,12 @@ export const ActiveRentalsView: React.FC = () => {
             <Download className="w-3.5 h-3.5 text-slate-500" />
             <span>Export CSV</span>
           </button>
-          <button
+          {/* <button
             onClick={() => setCurrentTab('new-rental')}
             className="px-4 py-2 text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg cursor-pointer shadow-xs"
           >
             + New Rental
-          </button>
+          </button> */}
         </div>
       </div>
 

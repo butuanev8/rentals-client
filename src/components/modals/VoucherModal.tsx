@@ -10,6 +10,10 @@ export const VoucherModal: React.FC = () => {
   const rental = activeVoucherModal;
 
   const handlePrint = () => {
+    document.body.classList.add('voucher-printing');
+    window.addEventListener('afterprint', () => {
+      document.body.classList.remove('voucher-printing');
+    }, { once: true });
     window.print();
   };
 
@@ -19,15 +23,15 @@ export const VoucherModal: React.FC = () => {
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4 overflow-y-auto">
-      <div className="relative w-full max-w-xl bg-white rounded-xl shadow-2xl border border-slate-200 overflow-hidden my-8">
+    <div className="voucher-modal-overlay fixed inset-0 z-50 flex items-center justify-center overflow-hidden bg-slate-900/60 p-2 backdrop-blur-xs sm:p-4">
+      <div className="voucher-modal-shell relative flex h-[calc(100dvh-1rem)] min-h-0 w-full max-w-xl flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-2xl sm:h-[calc(100dvh-2rem)]">
         {/* Top Action Bar (hidden on print) */}
-        <div className="no-print flex items-center justify-between px-6 py-4 bg-slate-900 text-white">
-          <div className="flex items-center gap-2">
+        <div className="no-print flex shrink-0 flex-wrap items-center justify-between gap-2 bg-slate-900 px-4 py-3 text-white sm:px-6 sm:py-4">
+          <div className="flex min-w-0 items-center gap-2">
             <ShieldCheck className="w-5 h-5 text-emerald-300" />
-            <span className="font-semibold text-sm">Official Rental Voucher Generated</span>
+            <span className="text-sm font-semibold">Official Rental Voucher Generated</span>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex shrink-0 items-center gap-2">
             <button
               onClick={handlePrint}
               className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg transition-colors cursor-pointer"
@@ -46,34 +50,34 @@ export const VoucherModal: React.FC = () => {
         </div>
 
         {/* Printable Voucher Paper */}
-        <div className="print-card p-6 md:p-8 bg-white text-slate-900 space-y-6">
+        <div className="voucher-scroll-area print-card min-h-0 min-w-0 flex-1 overflow-y-auto overscroll-contain space-y-4 bg-white p-4 text-slate-900 sm:space-y-6 sm:p-6 md:p-8">
           {/* Header */}
-          <div className="flex items-start justify-between border-b border-slate-200 pb-5">
-            <div>
+          <div className="flex flex-col gap-3 border-b border-slate-200 pb-4 sm:flex-row sm:items-start sm:justify-between sm:gap-4 sm:pb-5">
+            <div className="min-w-0">
               <div className="flex items-center gap-2">
                 <span className="text-2xl font-black tracking-tight text-slate-950 font-display">BXUEV</span>
                 <span className="text-xs font-semibold px-2 py-0.5 bg-emerald-100 text-emerald-800 rounded">RENTAL PASS</span>
               </div>
-              <p className="text-xs text-slate-500 mt-1">Smart Battery Swapping & Clean EV Fleet Operations</p>
+              <p className="voucher-tagline text-xs text-slate-500 mt-1">Smart Battery Swapping & Clean EV Fleet Operations</p>
               <p className="text-xs text-slate-500 flex items-center gap-1 mt-0.5">
                 <MapPin className="w-3.5 h-3.5 text-slate-400" />
                 {rental.branch}
               </p>
             </div>
-            <div className="text-right">
+            <div className="min-w-0 text-left sm:text-right">
               <span className="text-xs text-slate-400 block">Voucher Number</span>
-              <span className="text-xl font-bold font-mono text-emerald-700 tracking-wider block">{rental.voucherNumber}</span>
-              <span className="text-xs font-mono text-slate-500 block mt-1">TRX ID: {rental.id}</span>
+              <span className="block break-all font-mono text-xl font-bold tracking-wider text-emerald-700">{rental.voucherNumber}</span>
+              <span className="mt-1 block break-all font-mono text-xs text-slate-500">TRX ID: {rental.id}</span>
             </div>
           </div>
 
           {/* Barcode Simulation */}
           <div className="bg-slate-50 border border-dashed border-slate-300 rounded-lg p-3 text-center">
-            <div className="flex justify-center items-center gap-1 h-8 opacity-80 mb-1">
+            <div className="voucher-barcode-bars mb-1 flex h-8 items-center justify-center gap-[2px] overflow-hidden opacity-80">
               {Array.from({ length: 48 }).map((_, i) => (
                 <div 
                   key={i} 
-                  className={`bg-slate-900 h-full ${i % 3 === 0 ? 'w-1.5' : i % 2 === 0 ? 'w-0.5' : 'w-1'}`} 
+                  className={`voucher-barcode-bar bg-slate-900 h-full ${i % 3 === 0 ? 'w-1.5' : i % 2 === 0 ? 'w-0.5' : 'w-1'}`}
                 />
               ))}
             </div>
@@ -83,10 +87,10 @@ export const VoucherModal: React.FC = () => {
           </div>
 
           {/* Driver & Assignment Details */}
-          <div className="grid grid-cols-2 gap-4 text-xs">
+          <div className="grid grid-cols-1 gap-3 text-xs sm:grid-cols-2 sm:gap-4">
             <div className="bg-slate-50 p-3.5 rounded-lg border border-slate-100 space-y-1.5">
               <div className="text-slate-400 font-medium uppercase tracking-wider text-[10px]">Driver Details</div>
-              <div className="text-sm font-bold text-slate-900 flex items-center gap-1.5">
+              <div className="flex items-center gap-1.5 break-words text-sm font-bold text-slate-900">
                 <User className="w-4 h-4 text-slate-500" />
                 {rental.driverName}
               </div>
@@ -96,13 +100,13 @@ export const VoucherModal: React.FC = () => {
 
             <div className="bg-slate-50 p-3.5 rounded-lg border border-slate-100 space-y-1.5">
               <div className="text-slate-400 font-medium uppercase tracking-wider text-[10px]">Rental Schedule</div>
-              <div className="text-slate-700 flex items-center gap-1.5">
+              <div className="flex items-start gap-1.5 break-words text-slate-700">
                 <Calendar className="w-3.5 h-3.5 text-slate-400" />
-                <span>Issue: {rental.rentalDate}</span>
+                <span className="min-w-0">Issue: {rental.rentalDate}</span>
               </div>
-              <div className="text-slate-700 flex items-center gap-1.5">
+              <div className="flex items-start gap-1.5 break-words text-slate-700">
                 <Clock className="w-3.5 h-3.5 text-slate-400" />
-                <span>Return Due: {rental.expectedReturnDate}</span>
+                <span className="min-w-0">Return Due: {rental.expectedReturnDate}</span>
               </div>
               <div className="text-emerald-700 font-medium">Type: {rental.rentalType} Rental</div>
             </div>
@@ -115,12 +119,12 @@ export const VoucherModal: React.FC = () => {
             </div>
             <div className="p-4 space-y-3 divide-y divide-slate-100">
               {rental.batteryCode && (
-                <div className="flex items-center justify-between text-xs pt-1 first:pt-0">
-                  <div className="flex items-center gap-2">
+                <div className="flex flex-col gap-2 pt-1 text-xs sm:flex-row sm:items-center sm:justify-between sm:gap-3 first:pt-0">
+                  <div className="flex min-w-0 items-start gap-2">
                     <Battery className="w-4 h-4 text-emerald-600" />
                     <div>
                       <span className="font-bold text-slate-800 font-mono">{rental.batteryCode}</span>
-                      <span className="text-slate-500 ml-2">({rental.batteryType})</span>
+                      <span className="ml-1 break-words text-slate-500 sm:ml-2">({rental.batteryType})</span>
                     </div>
                   </div>
                   <span className="font-mono px-2 py-0.5 bg-emerald-50 text-emerald-700 rounded text-[11px] font-medium">
@@ -129,12 +133,12 @@ export const VoucherModal: React.FC = () => {
                 </div>
               )}
               {rental.unitCode && (
-                <div className="flex items-center justify-between text-xs pt-3 first:pt-0">
-                  <div className="flex items-center gap-2">
+                <div className="flex flex-col gap-2 pt-3 text-xs sm:flex-row sm:items-center sm:justify-between sm:gap-3 first:pt-0">
+                  <div className="flex min-w-0 items-start gap-2">
                     <Car className="w-4 h-4 text-blue-600" />
                     <div>
                       <span className="font-bold text-slate-800 font-mono">{rental.unitCode}</span>
-                      <span className="text-slate-500 ml-2">({rental.unitType} - {rental.unitModel})</span>
+                      <span className="ml-1 break-words text-slate-500 sm:ml-2">({rental.unitType} - {rental.unitModel})</span>
                     </div>
                   </div>
                   <span className="font-mono px-2 py-0.5 bg-blue-50 text-blue-700 rounded text-[11px] font-medium">
@@ -146,7 +150,7 @@ export const VoucherModal: React.FC = () => {
           </div>
 
           {/* Payment Status Summary */}
-          <div className="flex items-center justify-between bg-emerald-50 border border-emerald-200 p-3 rounded-lg text-xs">
+          <div className="flex flex-col gap-2 rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-xs sm:flex-row sm:items-center sm:justify-between">
             <div>
               <span className="text-emerald-900 font-semibold block">
                 Payment Status: {rental.paymentStatus.toUpperCase()}
@@ -155,7 +159,7 @@ export const VoucherModal: React.FC = () => {
                 Paid ₱{rental.amountPaid.toFixed(2)} via {rental.paymentMethod || 'Cash'} (Ref: {rental.paymentReference || 'N/A'})
               </span>
             </div>
-            <div className="text-right">
+            <div className="text-left sm:text-right">
               <span className="text-[11px] text-emerald-800 block">Remaining Due</span>
               <span className="text-sm font-bold font-mono text-emerald-950">
                 ₱{rental.remainingBalance.toFixed(2)}
@@ -164,7 +168,7 @@ export const VoucherModal: React.FC = () => {
           </div>
 
           {/* Officer Verification Lines for Sign-off */}
-          <div className="grid grid-cols-2 gap-6 pt-4 border-t border-slate-200 text-xs">
+          <div className="voucher-signatures grid grid-cols-1 gap-5 border-t border-slate-200 pt-4 text-xs sm:grid-cols-2 sm:gap-6">
             <div className="space-y-6">
               <div>
                 <span className="text-slate-400 block text-[10px] uppercase font-medium">Releasing Officer Verification</span>
@@ -192,14 +196,14 @@ export const VoucherModal: React.FC = () => {
         </div>
 
         {/* Footer Actions (hidden on print) */}
-        <div className="no-print bg-slate-50 border-t border-slate-200 px-6 py-4 flex items-center justify-between">
+        <div className="no-print flex shrink-0 flex-col gap-2 border-t border-slate-200 bg-slate-50 px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-6 sm:py-4">
           <button
             onClick={() => setActiveVoucherModal(null)}
             className="px-4 py-2 text-xs font-medium text-slate-700 hover:bg-slate-200 rounded-lg transition-colors cursor-pointer"
           >
             Close
           </button>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
             <button
               onClick={handleProceedToRelease}
               className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg transition-colors shadow-xs cursor-pointer"

@@ -151,6 +151,20 @@ export const AccountsView: React.FC = () => {
     setBranch(item.branch);
     setError("");
   };
+  const deleteAccount = (id: string) => {
+    const account = directory.accounts.find((item) => item.id === id);
+    if (!account) return;
+    if (account.role === "Administrator") {
+      setError("Administrator accounts cannot be deleted.");
+      return;
+    }
+    if (!window.confirm(`Delete account ${account.email}?`)) return;
+    updateDirectory({
+      ...directory,
+      accounts: directory.accounts.filter((item) => item.id !== id),
+    });
+    setError("");
+  };
   const editRole = (roleToEdit: UserRole) => {
     if (roleToEdit === "Administrator") {
       setError("The Administrator role is reserved and cannot be edited.");
@@ -252,16 +266,10 @@ export const AccountsView: React.FC = () => {
                         </button>
                         <button
                           aria-label={`Delete ${item.name}`}
-                          onClick={() => {
-                            if (window.confirm(`Delete account ${item.email}?`))
-                              updateDirectory({
-                                ...directory,
-                                accounts: directory.accounts.filter(
-                                  (account) => account.id !== item.id,
-                                ),
-                              });
-                          }}
-                          className="rounded p-2 text-red-700 hover:bg-red-50"
+                          title={item.role === "Administrator" ? "Administrator accounts cannot be deleted." : `Delete ${item.name}`}
+                          disabled={item.role === "Administrator"}
+                          onClick={() => deleteAccount(item.id)}
+                          className="rounded p-2 text-red-700 hover:bg-red-50 disabled:cursor-not-allowed disabled:text-slate-300 disabled:hover:bg-transparent"
                         >
                           <Trash2 className="h-4 w-4" />
                         </button>

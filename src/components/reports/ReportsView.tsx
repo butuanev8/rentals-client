@@ -27,6 +27,10 @@ export const ReportsView: React.FC = () => {
   const [dateFilter, setDateFilter] = useState('all'); // 'all', 'today', 'week', 'month'
 
   const handlePrint = () => {
+    document.body.classList.add('report-printing');
+    window.addEventListener('afterprint', () => {
+      document.body.classList.remove('report-printing');
+    }, { once: true });
     window.print();
   };
 
@@ -147,7 +151,7 @@ export const ReportsView: React.FC = () => {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="reports-view space-y-6">
       {/* Top Banner (hidden on print) */}
       <div className="no-print bg-white p-6 rounded-xl border border-slate-200 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
@@ -266,7 +270,7 @@ export const ReportsView: React.FC = () => {
       </div>
 
       {/* Printable Report Document Card */}
-      <div className="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-xs print-card">
+      <div id="report-print" className="report-print-document bg-white rounded-xl border border-slate-200 overflow-hidden shadow-xs print-card">
         {/* Printable Header */}
         <div className="p-6 border-b border-slate-200 flex justify-between items-start">
           <div>

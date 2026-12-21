@@ -39,6 +39,7 @@ export const BatteryReturnView: React.FC = () => {
     const val = batteryInput.trim().toUpperCase();
     return val && (b.code.toUpperCase() === val || b.id.toUpperCase() === val);
   });
+  const batteryNotFound = batteryInput.trim().length > 0 && !matchedBattery;
 
   const activeRental = matchedBattery ? rentals.find(r => r.batteryId === matchedBattery.id && r.status === 'Active') : undefined;
 
@@ -122,6 +123,12 @@ export const BatteryReturnView: React.FC = () => {
               autoFocus
             />
           </div>
+          {batteryNotFound && (
+            <p role="alert" className="mt-2 flex items-center gap-2 text-xs font-medium text-red-700">
+              <AlertCircle className="h-4 w-4 shrink-0" />
+              Battery not found.
+            </p>
+          )}
         </div>
 
         {/* Active Rented Batteries Quick Buttons */}

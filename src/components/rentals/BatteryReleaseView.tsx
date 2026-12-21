@@ -32,6 +32,7 @@ export const BatteryReleaseView: React.FC = () => {
     const val = voucherInput.trim().toUpperCase();
     return val && (r.voucherNumber.toUpperCase() === val || r.id.toUpperCase() === val);
   });
+  const voucherNotFound = voucherInput.trim().length > 0 && !matchedRental;
 
   const matchedBattery = matchedRental?.batteryId ? batteries.find(b => b.id === matchedRental.batteryId) : undefined;
 
@@ -110,6 +111,12 @@ export const BatteryReleaseView: React.FC = () => {
               autoFocus
             />
           </div>
+          {voucherNotFound && (
+            <p role="alert" className="mt-2 flex items-center gap-2 text-xs font-medium text-red-700">
+              <AlertCircle className="h-4 w-4 shrink-0" />
+              Voucher not found.
+            </p>
+          )}
         </div>
 
         {/* Pending Queue Shortcut */}

@@ -26,6 +26,15 @@ export const Header: React.FC<HeaderProps> = ({ setMobileOpen }) => {
     signOut,
   } = useRental();
   const [profileMenuOpen, setProfileMenuOpen] = React.useState(false);
+  const currentUserName = currentUser.split(" (")[0];
+  const userInitials = currentUserName
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0])
+    .join("")
+    .toUpperCase();
 
   React.useEffect(() => {
     const closeOnOutsideClick = (event: PointerEvent) => {
@@ -66,6 +75,8 @@ export const Header: React.FC<HeaderProps> = ({ setMobileOpen }) => {
         return ["Rentals", "Battery Return Desk"];
       case "unit-release-return":
         return ["Rentals", "EV Unit Release & Return"];
+      case "inventory-summary":
+        return ["Inventory", "Fleet Summary"];
       case "batteries":
         return ["Inventory", "Batteries Fleet"];
       case "units":
@@ -112,7 +123,7 @@ export const Header: React.FC<HeaderProps> = ({ setMobileOpen }) => {
     >
       <div className="border-b border-slate-100 px-4 py-3">
         <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">Signed in as</p>
-        <p className="mt-1 truncate text-sm font-bold text-slate-900">{currentUser.split(" (")[0]}</p>
+        <p className="mt-1 truncate text-sm font-bold text-slate-900">{currentUserName}</p>
         <p className="mt-0.5 text-xs text-slate-600">{currentRole}</p>
         <p className="mt-1 text-[11px] text-slate-500">{branchLabel}</p>
       </div>
@@ -132,7 +143,7 @@ export const Header: React.FC<HeaderProps> = ({ setMobileOpen }) => {
   );
 
   return (
-    <header className="sticky top-0 z-30 flex min-h-16 items-center justify-between gap-3 border-b border-slate-200/90 bg-white/95 px-4 py-3 shadow-[0_1px_2px_rgba(15,23,42,0.03)] backdrop-blur-sm sm:px-6">
+    <header className="sticky top-0 z-30 flex min-h-16 items-center justify-between gap-3 border-b border-slate-200/90 bg-white/95 px-4 py-0 shadow-[0_1px_2px_rgba(15,23,42,0.03)] backdrop-blur-sm sm:px-6">
       {/* Left Zone: Mobile Toggle & Context Breadcrumb */}
       <div className="flex items-center gap-3 min-w-0">
         <button
@@ -156,11 +167,12 @@ export const Header: React.FC<HeaderProps> = ({ setMobileOpen }) => {
       </div>
 
       <div className="ml-auto flex items-center gap-2 sm:gap-3">
-        <div className="hidden items-center gap-2 rounded-xl border border-slate-200 bg-slate-50/80 p-1 md:flex">
+        <div className="hidden items-center gap-2 rounded-xl border border-slate-200 bg-slate-50/80 md:flex">
           <div className="flex items-center gap-1.5 px-2 py-1.5 text-xs font-semibold text-slate-700">
             <Building2 className="h-3.5 w-3.5 shrink-0 text-slate-500" />
             {currentRole === "Administrator" ? (
               <select
+                data-native-arrow="none"
                 value={currentBranch}
                 onChange={(e) => setCurrentBranch(e.target.value as "All" | BranchName)}
                 aria-label="Current branch"
@@ -181,14 +193,14 @@ export const Header: React.FC<HeaderProps> = ({ setMobileOpen }) => {
               onClick={() => setProfileMenuOpen((open) => !open)}
               aria-haspopup="menu"
               aria-expanded={profileMenuOpen}
-              aria-label={`Account menu for ${currentUser.split(" (")[0]}`}
+              aria-label={`Account menu for ${currentUserName}`}
               className="flex items-center gap-2 rounded-lg px-2 py-1 text-left transition-colors hover:bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--logo-primary-strong)]"
             >
               <span className="flex h-7 w-7 items-center justify-center rounded-full bg-cyan-100 text-[11px] font-bold text-slate-800" aria-hidden="true">
-                {currentUser.split(" ").slice(0, 2).map((part) => part[0]).join("")}
+                {userInitials}
               </span>
               <span className="max-w-36">
-                <span className="block truncate text-xs font-bold text-slate-800">{currentUser.split(" (")[0]}</span>
+                <span className="block truncate text-xs font-bold text-slate-800">{currentUserName}</span>
                 <span className="block truncate text-[10px] text-slate-500">{currentRole}</span>
               </span>
               <ChevronDown className={`h-3.5 w-3.5 text-slate-500 transition-transform ${profileMenuOpen ? "rotate-180" : ""}`} aria-hidden="true" />
@@ -203,7 +215,7 @@ export const Header: React.FC<HeaderProps> = ({ setMobileOpen }) => {
             onClick={() => setProfileMenuOpen((open) => !open)}
             aria-haspopup="menu"
             aria-expanded={profileMenuOpen}
-            aria-label={`Account menu for ${currentUser.split(" (")[0]}`}
+            aria-label={`Account menu for ${currentUserName}`}
             className="flex h-9 items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-2 text-slate-700 transition-colors hover:bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--logo-primary-strong)]"
           >
             <UserRound className="h-4 w-4" aria-hidden="true" />

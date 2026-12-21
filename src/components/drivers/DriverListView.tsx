@@ -40,9 +40,11 @@ export const DriverListView: React.FC = () => {
   const [rewardDriverId, setRewardDriverId] = useState<string | null>(null);
   const [selectedVoucherId, setSelectedVoucherId] = useState('');
   const [voucherMessage, setVoucherMessage] = useState('');
+  const [registrationError, setRegistrationError] = useState('');
 
   const closeRegistration = () => {
     setShowRegisterModal(false);
+    setRegistrationError('');
   };
 
   // New Driver Form state
@@ -78,7 +80,11 @@ export const DriverListView: React.FC = () => {
     const normalizedName = normalizePersonName(newDriver.name);
     if (!normalizedName || !newDriver.contactNumber.trim() || !newDriver.licenseNumber.trim()) return;
 
-    registerDriver({ ...newDriver, name: normalizedName });
+    const result = registerDriver({ ...newDriver, name: normalizedName });
+    if (!result.success) {
+      setRegistrationError(result.error || 'Could not register this driver.');
+      return;
+    }
     closeRegistration();
     setNewDriver({
       name: '',
@@ -326,6 +332,7 @@ export const DriverListView: React.FC = () => {
             </div>
 
             <form onSubmit={handleCreateDriver} className="p-6 space-y-4 text-xs">
+              {registrationError && <p role="alert" className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800">{registrationError}</p>}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <label className="block text-slate-700 font-semibold mb-1">Driver First Name *</label>
@@ -360,7 +367,7 @@ export const DriverListView: React.FC = () => {
                     type="tel"
                     required
                     value={newDriver.contactNumber}
-                    onChange={(e) => setNewDriver({ ...newDriver, contactNumber: e.target.value })}
+                    onChange={(e) => { setNewDriver({ ...newDriver, contactNumber: e.target.value }); setRegistrationError(''); }}
                     placeholder="e.g. 0917-882-9901"
                     className="w-full px-3 py-2 border border-slate-300 rounded-lg text-xs font-mono"
                   />
@@ -371,7 +378,7 @@ export const DriverListView: React.FC = () => {
                     type="text"
                     required
                     value={newDriver.licenseNumber}
-                    onChange={(e) => setNewDriver({ ...newDriver, licenseNumber: e.target.value })}
+                    onChange={(e) => { setNewDriver({ ...newDriver, licenseNumber: e.target.value }); setRegistrationError(''); }}
                     placeholder="e.g. N01-18-994821"
                     className="w-full px-3 py-2 border border-slate-300 rounded-lg text-xs font-mono"
                   />
@@ -402,7 +409,7 @@ export const DriverListView: React.FC = () => {
                   <input
                     type="tel"
                     value={newDriver.emergencyPhone}
-                    onChange={(e) => setNewDriver({ ...newDriver, emergencyPhone: e.target.value })}
+                    onChange={(e) => { setNewDriver({ ...newDriver, emergencyPhone: e.target.value }); setRegistrationError(''); }}
                     placeholder="e.g. 0917-882-9900"
                     className="w-full px-3 py-2 border border-slate-300 rounded-lg text-xs font-mono"
                   />

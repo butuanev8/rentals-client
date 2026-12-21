@@ -16,9 +16,11 @@ export const DriverRegistrationView: React.FC = () => {
     emergencyPhone: '',
     notes: '',
   });
+  const [error, setError] = useState('');
 
   const update = (field: 'name' | 'contactNumber' | 'email' | 'licenseNumber' | 'emergencyContact' | 'emergencyPhone' | 'notes', value: string) => {
     setDriver((current) => ({ ...current, [field]: value }));
+    setError('');
   };
 
   const submit = (event: React.FormEvent<HTMLFormElement>) => {
@@ -26,7 +28,11 @@ export const DriverRegistrationView: React.FC = () => {
     const name = normalizePersonName(driver.name);
     if (!name || !driver.contactNumber.trim() || !driver.licenseNumber.trim()) return;
 
-    registerDriver({ ...driver, name });
+    const result = registerDriver({ ...driver, name });
+    if (!result.success) {
+      setError(result.error || 'Could not register this driver.');
+      return;
+    }
     setCurrentTab('drivers');
   };
 
@@ -106,6 +112,8 @@ export const DriverRegistrationView: React.FC = () => {
             <input id="driver-notes" className={inputClass} value={driver.notes} onChange={(event) => update('notes', event.target.value)} placeholder="e.g. Delivery rider for local grocery store." />
           </div>
         </div>
+
+        {error && <p role="alert" className="mx-5 mb-4 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800 sm:mx-6">{error}</p>}
 
         <div className="flex flex-col-reverse gap-2 border-t border-slate-200 bg-slate-50 px-5 py-4 sm:flex-row sm:justify-end sm:px-6">
           <button type="button" onClick={() => setCurrentTab('drivers')} className="rounded-lg px-4 py-2.5 text-sm font-semibold text-slate-600 hover:bg-slate-100">Cancel</button>

@@ -150,8 +150,12 @@ export const NewRentalWizard: React.FC = () => {
       setErrorMessage('Please fill in driver name, contact number, and license number.');
       return;
     }
-    const created = registerDriver(newDriverData);
-    setSelectedDriver(created);
+    const result = registerDriver(newDriverData);
+    if (!result.success || !result.driver) {
+      setErrorMessage(result.error || 'Could not register this driver.');
+      return;
+    }
+    setSelectedDriver(result.driver);
     setShowRegisterForm(false);
     setErrorMessage(null);
   };
@@ -410,7 +414,7 @@ export const NewRentalWizard: React.FC = () => {
                     type="tel"
                     required
                     value={newDriverData.contactNumber}
-                    onChange={(e) => setNewDriverData({ ...newDriverData, contactNumber: e.target.value })}
+                    onChange={(e) => { setNewDriverData({ ...newDriverData, contactNumber: e.target.value }); setErrorMessage(null); }}
                     placeholder="e.g. 0917-123-4567"
                     className="w-full px-3 py-2 border border-slate-300 rounded-lg bg-white"
                   />
@@ -421,7 +425,7 @@ export const NewRentalWizard: React.FC = () => {
                     type="text"
                     required
                     value={newDriverData.licenseNumber}
-                    onChange={(e) => setNewDriverData({ ...newDriverData, licenseNumber: e.target.value })}
+                    onChange={(e) => { setNewDriverData({ ...newDriverData, licenseNumber: e.target.value }); setErrorMessage(null); }}
                     placeholder="e.g. N01-19-123456"
                     className="w-full px-3 py-2 border border-slate-300 rounded-lg bg-white font-mono"
                   />
