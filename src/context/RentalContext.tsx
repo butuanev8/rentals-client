@@ -83,6 +83,8 @@ interface RentalContextType {
     remarks?: string;
   }) => { success: boolean; rental?: RentalTransaction; error?: string };
 
+  cancelRental: (rentalId: string) => { success: boolean; rental?: RentalTransaction; error?: string };
+
   releaseBattery: (data: {
     voucherNumber: string;
     startingSoc: number;
@@ -314,6 +316,19 @@ export const RentalProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   }) => {
     const driver = drivers.find(d => d.id === data.driverId);
     if (!driver) return { success: false, error: 'Driver profile not found.' };
+    if (!Number.isFinite(data.amountPaid) || data.amountPaid <= 0) {
+      return { success: false, error: 'A payment greater than ₱0 is required to create a rental.' };
+    }
+
+    const existingDriverRental = rentals.find(rental =>
+      rental.driverId === driver.id && (rental.status === 'Reserved' || rental.status === 'Active'),
+    );
+    if (existingDriverRental) {
+      return {
+        success: false,
+        error: `Driver ${driver.name} already has an open rental (${existingDriverRental.id}). Complete or cancel it before creating another.`,
+      };
+    }
 
     const selectedBattery = data.batteryId ? batteries.find(b => b.id === data.batteryId) : undefined;
     const selectedUnit = data.unitId ? units.find(u => u.id === data.unitId) : undefined;
@@ -448,6 +463,51 @@ export const RentalProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     return { success: true, rental: newRental };
   };
 
+  const cancelRental = (rentalId: string) => {
+    const rental = rentals.find(item => item.id === rentalId);
+    if (!rental) return { success: false, error: 'Reservation not found.' };
+    if (rental.status !== 'Reserved') {
+      return { success: false, error: 'Only reserved rentals can be cancelled.' };
+    }
+
+    const refundAmount = Number(Math.max(0, rental.amountPaid).toFixed(2));
+    const cancelledRental: RentalTransaction = {
+      ...rental,
+      status: 'Cancelled',
+      remainingBalance: 0,
+      refundStatus: refundAmount > 0 ? 'Pending' : undefined,
+      refundAmount: refundAmount > 0 ? refundAmount : undefined,
+      remarks: refundAmount > 0
+        ? `${rental.remarks || ''}${rental.remarks ? ' | ' : ''}Reservation cancelled; refund of ₱${refundAmount.toFixed(2)} pending.`
+        : `${rental.remarks || ''}${rental.remarks ? ' | ' : ''}Reservation cancelled.`
+    };
+
+    setRentals(prev => prev.map(item => item.id === rentalId ? cancelledRental : item));
+    if (rental.batteryId) {
+      setBatteries(prev => prev.map(battery => battery.id === rental.batteryId && battery.status === 'Reserved' && (!battery.currentRentalId || battery.currentRentalId === rentalId)
+        ? { ...battery, status: 'Available', currentRentalId: undefined, currentDriverId: undefined, currentDriverName: undefined, lastUpdated: 'Just now' }
+        : battery));
+    }
+    if (rental.unitId) {
+      setUnits(prev => prev.map(unit => unit.id === rental.unitId && unit.status === 'Reserved' && (!unit.currentRentalId || unit.currentRentalId === rentalId)
+        ? { ...unit, status: 'Available', currentRentalId: undefined, currentDriverId: undefined, currentDriverName: undefined }
+        : unit));
+    }
+    const hasAnotherOpenRental = rentals.some(item =>
+      item.id !== rentalId && item.driverId === rental.driverId && (item.status === 'Reserved' || item.status === 'Active'),
+    );
+    setDrivers(prev => prev.map(driver => driver.id === rental.driverId && !hasAnotherOpenRental
+      ? { ...driver, activeRentalId: undefined }
+      : driver));
+
+    addActivity('Rental Cancelled', `Cancelled reservation ${rental.voucherNumber} for ${rental.driverName}.`, rentalId, rental.branch);
+    if (refundAmount > 0) {
+      addActivity('Refund Requested', `Refund of ₱${refundAmount.toFixed(2)} requested for ${rental.voucherNumber} via ${rental.paymentMethod || 'original payment method'}.`, rentalId, rental.branch);
+    }
+
+    return { success: true, rental: cancelledRental };
+  };
+
   // 2. Battery Release Workflow
   const releaseBattery = (data: {
     voucherNumber: string;
@@ -463,6 +523,9 @@ export const RentalProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     }
     if (rental.status === 'Completed' || rental.status === 'Cancelled') {
       return { success: false, error: `This rental is already ${rental.status.toLowerCase()}. Cannot release.` };
+    }
+    if (rental.amountPaid <= 0) {
+      return { success: false, error: 'Record at least a partial payment before releasing this battery.' };
     }
 
     const now = new Date().toISOString().replace('T', ' ').substring(0, 16);
@@ -682,6 +745,9 @@ export const RentalProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     const rental = rentals.find(r => r.voucherNumber.toUpperCase() === trimmed || r.id.toUpperCase() === trimmed);
     if (!rental) return { success: false, error: `Voucher "${data.voucherNumber}" not found.` };
     if (!rental.unitId) return { success: false, error: 'This rental does not include an EV unit.' };
+    if (rental.amountPaid <= 0) {
+      return { success: false, error: 'Record at least a partial payment before releasing this EV unit.' };
+    }
 
     const now = new Date().toISOString().replace('T', ' ').substring(0, 16);
 
@@ -768,6 +834,9 @@ export const RentalProvider: React.FC<{ children: React.ReactNode }> = ({ childr
 
     const amount = Number(data.amount);
     if (isNaN(amount) || amount <= 0) return { success: false, error: 'Please enter a valid payment amount.' };
+    if (amount > rental.remainingBalance) {
+      return { success: false, error: `Payment cannot exceed the remaining balance of ₱${rental.remainingBalance.toFixed(2)}.` };
+    }
 
     const newAmountPaid = Number((rental.amountPaid + amount).toFixed(2));
     const newRemainingBalance = Number(Math.max(0, rental.totalAmountDue - newAmountPaid).toFixed(2));
@@ -831,11 +900,11 @@ export const RentalProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       name: normalizedName,
       contactNumber: driverData.contactNumber.trim(),
       email: driverData.email?.trim() || `${normalizedName.toLowerCase().replace(/\s+/g, '.')}@email.com`,
-      licenseNumber: driverData.licenseNumber.trim(),
+      licenseNumber: driverData.licenseNumber.trim().toUpperCase(),
       registrationDate: new Date().toISOString().split('T')[0],
       branch: driverData.branch,
-      emergencyContact: driverData.emergencyContact,
-      emergencyPhone: driverData.emergencyPhone,
+      emergencyContact: driverData.emergencyContact.trim() ? normalizePersonName(driverData.emergencyContact) : '',
+      emergencyPhone: driverData.emergencyPhone.trim(),
       totalRentalsCount: 0,
       currentRewardPoints: 0,
       notes: driverData.notes
@@ -898,6 +967,9 @@ export const RentalProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   };
 
   const sendBatteryToCharging = (id: string) => {
+    const battery = batteries.find(item => item.id === id);
+    if (!battery || battery.status === 'Rented' || battery.status === 'Reserved') return;
+
     setBatteries(prev => prev.map(b => b.id === id ? {
       ...b,
       status: 'Charging',
@@ -1015,6 +1087,7 @@ export const RentalProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       activeDriverProfileModal,
       setActiveDriverProfileModal,
       createRental,
+      cancelRental,
       releaseBattery,
       returnBattery,
       releaseUnit,

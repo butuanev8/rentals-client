@@ -3,7 +3,7 @@ import { useRental } from '../../context/RentalContext';
 import { Printer, X, CheckCircle2, Battery, Car, MapPin, Calendar, Clock, User, ShieldCheck } from 'lucide-react';
 
 export const VoucherModal: React.FC = () => {
-  const { activeVoucherModal, setActiveVoucherModal, setCurrentTab } = useRental();
+  const { activeVoucherModal, setActiveVoucherModal, setCurrentTab, currentRole } = useRental();
 
   if (!activeVoucherModal) return null;
 
@@ -204,13 +204,15 @@ export const VoucherModal: React.FC = () => {
             Close
           </button>
           <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-            <button
+            {currentRole !== 'Cashier' && <button
               onClick={handleProceedToRelease}
-              className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg transition-colors shadow-xs cursor-pointer"
+              disabled={rental.amountPaid <= 0}
+              title={rental.amountPaid <= 0 ? 'Record a payment before release' : undefined}
+              className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 disabled:bg-slate-300 disabled:hover:bg-slate-300 text-white rounded-lg transition-colors shadow-xs cursor-pointer disabled:cursor-not-allowed"
             >
               <CheckCircle2 className="w-4 h-4" />
-              <span>Go to Battery Release Desk</span>
-            </button>
+              <span>{rental.amountPaid <= 0 ? 'Payment Required Before Release' : 'Go to Battery Release Desk'}</span>
+            </button>}
           </div>
         </div>
       </div>

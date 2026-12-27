@@ -20,6 +20,16 @@ import {
   Receipt,
 } from "lucide-react";
 
+const formatActivityTimestamp = (timestamp: string) => {
+  const parsed = new Date(timestamp.replace(" ", "T"));
+  return Number.isNaN(parsed.getTime())
+    ? timestamp
+    : parsed.toLocaleString(undefined, {
+        dateStyle: "medium",
+        timeStyle: "short",
+      });
+};
+
 export const DashboardView: React.FC = () => {
   const {
     batteries,
@@ -71,12 +81,39 @@ export const DashboardView: React.FC = () => {
   const damagedBatteries = filteredBatteries.filter(
     (b) => b.status === "Damaged",
   ).length;
+  const otherBatteryStatuses = ["Reserved", "Maintenance", "Lost/Missing", "Retired"]
+    .map((status) => ({
+      status,
+      count: filteredBatteries.filter((b) => b.status === status).length,
+    }))
+    .filter(({ count }) => count > 0);
+  const otherBatteries = otherBatteryStatuses.reduce(
+    (sum, { count }) => sum + count,
+    0,
+  );
+  const otherBatteryStatusSummary = otherBatteryStatuses.length
+    ? otherBatteryStatuses.map(({ status, count }) => `${status} ${count}`).join(" · ")
+    : "None";
 
   const totalUnits = filteredUnits.length;
   const availableUnits = filteredUnits.filter(
     (u) => u.status === "Available",
   ).length;
   const rentedUnits = filteredUnits.filter((u) => u.status === "Rented").length;
+  const otherUnitStatuses = ["Reserved", "Maintenance", "Damaged", "Retired"]
+    .map((status) => ({
+      status,
+      count: filteredUnits.filter((u) => u.status === status).length,
+    }))
+    .filter(({ count }) => count > 0);
+  const otherUnits = otherUnitStatuses.reduce((sum, { count }) => sum + count, 0);
+  const otherUnitStatusSummary = otherUnitStatuses.length
+    ? otherUnitStatuses.map(({ status, count }) => `${status} ${count}`).join(" · ")
+    : "None";
+
+  const filteredActivities = currentBranch === "All"
+    ? activities
+    : activities.filter((activity) => activity.branch === currentBranch);
 
   const activeRentals = filteredRentals.filter((r) => r.status === "Active");
   const todayRentals = filteredRentals.filter((r) =>
@@ -126,7 +163,7 @@ export const DashboardView: React.FC = () => {
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2 shrink-0">
-          {canAccessTab(currentRole, "new-rental") && (
+          {/* {canAccessTab(currentRole, "new-rental") && (
             <button
               onClick={() => setCurrentTab("new-rental")}
               className="inline-flex items-center gap-2 px-4 py-2.5 text-xs font-bold bg-slate-800 hover:bg-slate-700 text-slate-50 rounded-lg transition-colors shadow-sm cursor-pointer"
@@ -134,7 +171,7 @@ export const DashboardView: React.FC = () => {
               <Plus className="w-4 h-4" />
               <span>Process New Rental</span>
             </button>
-          )}
+          )} */}
           {canAccessTab(currentRole, "battery-release") && (
             <button
               onClick={() => setCurrentTab("battery-release")}
@@ -216,7 +253,7 @@ export const DashboardView: React.FC = () => {
                 {chargingBatteries}
               </span>
               <span className="text-[10px] text-slate-500 font-medium">
-                Bays
+                In charging bays
               </span>
             </div>
           </button>
@@ -232,6 +269,21 @@ export const DashboardView: React.FC = () => {
               </span>
               <span className="text-[10px] text-slate-500 font-medium">
                 Quarantined
+              </span>
+            </div>
+          </button>
+
+          <button type="button" disabled={!canAccessTab(currentRole, "batteries")} onClick={() => openMetric("batteries")} aria-label={`View ${otherBatteries} batteries in other statuses: ${otherBatteryStatusSummary}`} className="text-left bg-white p-3.5 rounded-lg border border-slate-200 hover:border-slate-400 hover:shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-700 disabled:cursor-not-allowed disabled:opacity-60">
+            <div className="flex items-center justify-between text-slate-700 text-xs font-medium">
+              <span>Other Battery Statuses</span>
+              <Battery className="w-4 h-4 text-slate-500" />
+            </div>
+            <div className="mt-2 flex items-baseline justify-between">
+              <span className="text-2xl font-bold font-mono text-slate-900">
+                {otherBatteries}
+              </span>
+              <span className="max-w-22 truncate text-right text-[10px] text-slate-500 font-medium" title={otherBatteryStatusSummary}>
+                {otherBatteryStatusSummary}
               </span>
             </div>
           </button>
@@ -262,7 +314,7 @@ export const DashboardView: React.FC = () => {
                 {availableUnits}
               </span>
               <span className="text-[10px] text-slate-500 font-medium">
-                Deployed
+                Ready
               </span>
             </div>
           </button>
@@ -278,6 +330,21 @@ export const DashboardView: React.FC = () => {
               </span>
               <span className="text-[10px] text-slate-500 font-medium">
                 On Trip
+              </span>
+            </div>
+          </button>
+
+          <button type="button" disabled={!canAccessTab(currentRole, "units")} onClick={() => openMetric("units")} aria-label={`View ${otherUnits} EV units in other statuses: ${otherUnitStatusSummary}`} className="text-left bg-white p-3.5 rounded-lg border border-slate-200 hover:border-slate-400 hover:shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-700 disabled:cursor-not-allowed disabled:opacity-60">
+            <div className="flex items-center justify-between text-slate-700 text-xs font-medium">
+              <span>Other Unit Statuses</span>
+              <Car className="w-4 h-4 text-slate-500" />
+            </div>
+            <div className="mt-2 flex items-baseline justify-between">
+              <span className="text-2xl font-bold font-mono text-slate-900">
+                {otherUnits}
+              </span>
+              <span className="max-w-22 truncate text-right text-[10px] text-slate-500 font-medium" title={otherUnitStatusSummary}>
+                {otherUnitStatusSummary}
               </span>
             </div>
           </button>
@@ -579,26 +646,28 @@ export const DashboardView: React.FC = () => {
                 Recent Activities
               </h3>
               <p className="text-xs text-slate-500">
-                Live operational transaction feed
+                {currentBranch === "All" ? "Activity across all branches" : `Activity for ${currentBranch}`}
               </p>
             </div>
-            <button
+            {canAccessTab(currentRole, "dashboard-activities") && <button
               onClick={() => setCurrentTab("dashboard-activities")}
               className="text-xs text-slate-500 hover:text-slate-800 font-medium cursor-pointer"
             >
               All Logs
-            </button>
+            </button>}
           </div>
 
           <div className="p-4 space-y-3.5 max-h-95 overflow-y-auto divide-y divide-slate-100 text-xs">
-            {activities.slice(0, 6).map((act) => (
+            {filteredActivities.length === 0 ? (
+              <p className="py-4 text-center text-slate-500">No recent activity for this branch.</p>
+            ) : filteredActivities.slice(0, 6).map((act) => (
               <div key={act.id} className="pt-3 first:pt-0">
                 <div className="flex items-start justify-between gap-2">
                   <span className={`font-semibold text-xs text-slate-700`}>
                     {act.type}
                   </span>
                   <span className="text-[10px] text-slate-400 font-mono shrink-0">
-                    {act.timestamp.split(" ")[1] || act.timestamp}
+                    {formatActivityTimestamp(act.timestamp)}
                   </span>
                 </div>
                 <p className="text-slate-600 text-xs mt-1 leading-relaxed">

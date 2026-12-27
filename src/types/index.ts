@@ -164,6 +164,8 @@ export interface RentalTransaction {
   paymentReference?: string;
   cashierName: string;
   remarks?: string;
+  refundStatus?: 'Pending' | 'Processed';
+  refundAmount?: number;
   
   // Operational flag
   flaggedIssue?: {
@@ -195,7 +197,7 @@ export interface PaymentRecord {
 
 export interface ActivityLog {
   id: string;
-  type: 'Rental Created' | 'Battery Released' | 'Battery Returned' | 'Unit Released' | 'Unit Returned' | 'Payment Recorded' | 'Driver Registered' | 'Maintenance Flagged' | 'Inventory Update';
+  type: 'Rental Created' | 'Rental Cancelled' | 'Refund Requested' | 'Battery Released' | 'Battery Returned' | 'Unit Released' | 'Unit Returned' | 'Payment Recorded' | 'Driver Registered' | 'Maintenance Flagged' | 'Inventory Update';
   description: string;
   actor: string;
   role: UserRole;

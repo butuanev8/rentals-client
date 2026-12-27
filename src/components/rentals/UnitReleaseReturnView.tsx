@@ -219,6 +219,9 @@ export const UnitReleaseReturnView: React.FC = () => {
                 </div>
               </div>
 
+              {matchedReleaseRental.amountPaid <= 0 && (
+                <p className="text-xs font-semibold text-red-700">Record a payment before releasing this EV unit.</p>
+              )}
               <div>
                 <label className="block text-slate-700 font-semibold mb-1">Pre-departure Inspection Notes</label>
                 <input
@@ -233,7 +236,8 @@ export const UnitReleaseReturnView: React.FC = () => {
               <div className="flex justify-end pt-3 border-t border-slate-200">
                 <button
                   type="submit"
-                  className="px-6 py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white font-bold rounded-lg cursor-pointer"
+                  disabled={matchedReleaseRental.amountPaid <= 0}
+                  className="px-6 py-2.5 bg-emerald-600 hover:bg-emerald-500 disabled:bg-slate-300 disabled:hover:bg-slate-300 disabled:cursor-not-allowed text-white font-bold rounded-lg cursor-pointer"
                 >
                   Confirm Unit Release
                 </button>

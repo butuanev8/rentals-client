@@ -112,6 +112,10 @@ select[data-native-arrow="none"] {
     size: A4 portrait;
     margin: 0;
   }
+  @page receipt {
+    size: A4 portrait;
+    margin: 0;
+  }
   @page reward {
     size: A4 portrait;
     margin: 0;
@@ -176,6 +180,45 @@ select[data-native-arrow="none"] {
   }
   .voucher-signatures {
     break-inside: avoid;
+  }
+  body.receipt-printing #root {
+    position: fixed !important;
+    inset: 0 !important;
+    width: 100% !important;
+    height: 100% !important;
+    overflow: hidden !important;
+  }
+  body.receipt-printing #root * {
+    visibility: hidden !important;
+  }
+  body.receipt-printing #root .receipt-modal-overlay,
+  body.receipt-printing #root .receipt-modal-overlay * {
+    visibility: visible !important;
+  }
+  .receipt-modal-overlay {
+    page: receipt;
+    position: fixed !important;
+    inset: 0 !important;
+    display: block !important;
+    overflow: visible !important;
+    padding: 0 !important;
+    background: transparent !important;
+  }
+  .receipt-modal-shell {
+    display: block !important;
+    width: 100% !important;
+    max-width: none !important;
+    height: auto !important;
+    max-height: none !important;
+    overflow: visible !important;
+    margin: 0 !important;
+    border: 0 !important;
+    box-shadow: none !important;
+  }
+  .receipt-scroll-area {
+    min-height: auto !important;
+    overflow: visible !important;
+    padding: 10mm !important;
   }
   body {
     background: #ffffff !important;

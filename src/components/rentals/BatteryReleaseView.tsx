@@ -229,6 +229,10 @@ export const BatteryReleaseView: React.FC = () => {
               </div>
             </div>
 
+            {matchedRental.amountPaid <= 0 && (
+              <p className="text-xs font-semibold text-red-700">Record a payment before releasing this battery.</p>
+            )}
+
             {/* Starting SOC Input */}
             <div className="bg-emerald-50/60 border border-emerald-200 p-5 rounded-xl space-y-3">
               <div className="flex items-center justify-between">
@@ -307,7 +311,8 @@ export const BatteryReleaseView: React.FC = () => {
               </button>
               <button
                 type="submit"
-                className="inline-flex items-center gap-2 px-6 py-2.5 text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg transition-colors cursor-pointer shadow-md"
+                disabled={matchedRental.amountPaid <= 0}
+                className="inline-flex items-center gap-2 px-6 py-2.5 text-xs font-bold bg-emerald-600 hover:bg-emerald-500 disabled:bg-slate-300 disabled:hover:bg-slate-300 text-white rounded-lg transition-colors cursor-pointer disabled:cursor-not-allowed shadow-md"
               >
                 <CheckCircle2 className="w-4 h-4" />
                 <span>Confirm Battery Release</span>

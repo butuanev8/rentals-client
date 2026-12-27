@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { useRental } from '../../context/RentalContext';
+import { MIN_BATTERY_READY_SOC, useRental } from '../../context/RentalContext';
 import { 
   Gauge, 
   Battery, 
@@ -17,7 +17,7 @@ import {
 import { BatteryItem } from '../../types';
 
 export const SocMonitoringView: React.FC = () => {
-  const { batteries, currentBranch, sendBatteryToCharging, settings } = useRental();
+  const { batteries, currentBranch, sendBatteryToCharging, updateBatteryStatus, settings } = useRental();
 
   const [searchQuery, setSearchQuery] = useState('');
   const [socFilter, setSocFilter] = useState<'All' | 'Critical' | 'Low' | 'Nominal' | 'Charging'>('All');
@@ -205,7 +205,7 @@ export const SocMonitoringView: React.FC = () => {
               </div>
 
               {/* Bottom Quick Actions */}
-              <div className="mt-3 pt-2.5 border-t border-slate-100 flex items-center justify-between">
+              <div className="mt-3 pt-2.5 border-t border-slate-100 flex items-center justify-between gap-2">
                 <button
                   onClick={() => setSelectedBatteryForHistory(b)}
                   className="inline-flex items-center gap-1 text-[11px] text-slate-600 hover:text-slate-900 font-medium cursor-pointer"
@@ -229,6 +229,19 @@ export const SocMonitoringView: React.FC = () => {
                     className="text-[10px] text-amber-700 hover:underline cursor-pointer"
                   >
                     Send to Charge
+                  </button>
+                )}
+
+                {(b.status === 'Available' || b.status === 'Charging') && (
+                  <button
+                    onClick={() => updateBatteryStatus(b.id, 'Available')}
+                    disabled={b.soc < MIN_BATTERY_READY_SOC}
+                    title={b.soc < MIN_BATTERY_READY_SOC
+                      ? `Battery must reach at least ${MIN_BATTERY_READY_SOC}% SOC`
+                      : 'Mark battery Ready'}
+                    className="px-2 py-0.5 bg-emerald-600 hover:bg-emerald-500 disabled:bg-slate-300 disabled:hover:bg-slate-300 disabled:cursor-not-allowed text-white rounded text-[10px] font-bold cursor-pointer"
+                  >
+                    Ready
                   </button>
                 )}
               </div>

@@ -165,7 +165,7 @@ export const RentalHistoryView: React.FC = () => {
                   <th className="px-4 py-3">Equipment</th>
                   <th className="px-4 py-3">Issue Date</th>
                   <th className="px-4 py-3">Return Date</th>
-                  <th className="px-4 py-3 text-right">Fee</th>
+                  <th className="px-4 py-3 text-left">Fee</th>
                   <th className="px-4 py-3">Status</th>
                   <th className="px-4 py-3 text-center">Actions</th>
                 </tr>
@@ -184,7 +184,7 @@ export const RentalHistoryView: React.FC = () => {
                     <td className="px-4 py-3 font-mono text-slate-500">
                       {r.actualReturnDate ? r.actualReturnDate.split(' ')[0] : r.expectedReturnDate.split(' ')[0]}
                     </td>
-                    <td className="px-4 py-3 font-mono text-right font-medium">
+                    <td className="px-4 py-3 font-mono text-left font-medium">
                       ₱{r.totalAmountDue.toFixed(2)}
                     </td>
                     <td className="px-4 py-3">

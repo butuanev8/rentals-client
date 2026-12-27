@@ -18,8 +18,19 @@ import {
   Wrench
 } from 'lucide-react';
 import { BatteryItem, BatteryStatus, BatteryCondition } from '../../types';
+import { canAccessTab } from '../../auth/rolePermissions';
 
 const BATTERIES_IN_YARD: BatteryStatus[] = ['Available', 'Charging', 'Damaged', 'Maintenance'];
+const canShowYardStatusActions = (status: BatteryStatus) =>
+  status !== 'Rented' && status !== 'Reserved' && BATTERIES_IN_YARD.includes(status);
+const hasBatteryIssue = (battery: BatteryItem) =>
+  battery.status === 'Damaged' ||
+  battery.status === 'Maintenance' ||
+  battery.condition === 'Damaged' ||
+  battery.condition === 'Needs Inspection' ||
+  Boolean(battery.damageNotes?.trim());
+const canMarkBatteryAvailable = (battery: BatteryItem) =>
+  (battery.status === 'Available' || battery.status === 'Charging') && !hasBatteryIssue(battery);
 
 type BatteryNoteAction = {
   battery: BatteryItem;
@@ -29,6 +40,7 @@ type BatteryNoteAction = {
 export const BatteryInventoryView: React.FC = () => {
   const { 
     batteries, 
+    currentRole,
     currentBranch, 
     dashboardDrilldown,
     setDashboardDrilldown,
@@ -232,7 +244,7 @@ export const BatteryInventoryView: React.FC = () => {
                             <Eye className="w-4 h-4" />
                           </button>
 
-                          {b.status === 'Available' && (
+                          {b.status === 'Available' && !hasBatteryIssue(b) && (
                             <button
                               onClick={() => sendBatteryToCharging(b.id)}
                               title="Send to Charging Bay"
@@ -255,7 +267,7 @@ export const BatteryInventoryView: React.FC = () => {
                             </button>
                           )}
 
-                          {b.status === 'Rented' && (
+                          {b.status === 'Rented' && canAccessTab(currentRole, 'battery-return') && (
                             <button
                               onClick={() => setCurrentTab('battery-return')}
                               title="Go to Return Desk"
@@ -383,7 +395,7 @@ export const BatteryInventoryView: React.FC = () => {
 
               {/* Status Update Actions */}
               <div className="pt-2 border-t border-slate-200 flex flex-wrap gap-2">
-                {BATTERIES_IN_YARD.includes(selectedBattery.status) && (
+                {canShowYardStatusActions(selectedBattery.status) && !hasBatteryIssue(selectedBattery) && (
                   <>
                     <button
                       onClick={() => {
@@ -394,19 +406,21 @@ export const BatteryInventoryView: React.FC = () => {
                     >
                       Send to Charging Bay
                     </button>
-                    <button
-                      onClick={() => {
-                        updateBatteryStatus(selectedBattery.id, 'Available', 'Good');
-                        setSelectedBattery(null);
-                      }}
-                      disabled={selectedBattery.soc < MIN_BATTERY_READY_SOC}
-                      title={selectedBattery.soc < MIN_BATTERY_READY_SOC
-                        ? `Battery must reach at least ${MIN_BATTERY_READY_SOC}% SOC to be available.`
-                        : undefined}
-                      className="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-500 disabled:bg-slate-300 disabled:hover:bg-slate-300 disabled:cursor-not-allowed text-white rounded font-medium cursor-pointer"
-                    >
-                      Mark Available & Healthy
-                    </button>
+                    {canMarkBatteryAvailable(selectedBattery) && (
+                      <button
+                        onClick={() => {
+                          updateBatteryStatus(selectedBattery.id, 'Available', 'Good');
+                          setSelectedBattery(null);
+                        }}
+                        disabled={selectedBattery.soc < MIN_BATTERY_READY_SOC}
+                        title={selectedBattery.soc < MIN_BATTERY_READY_SOC
+                          ? `Battery must reach at least ${MIN_BATTERY_READY_SOC}% SOC to be available.`
+                          : undefined}
+                        className="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-500 disabled:bg-slate-300 disabled:hover:bg-slate-300 disabled:cursor-not-allowed text-white rounded font-medium cursor-pointer"
+                      >
+                        Mark Available & Healthy
+                      </button>
+                    )}
                   </>
                 )}
                 <button
