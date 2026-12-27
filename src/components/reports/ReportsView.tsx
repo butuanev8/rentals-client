@@ -301,7 +301,7 @@ export const ReportsView: React.FC = () => {
                   <th className="px-4 py-3">Type</th>
                   <th className="px-4 py-3">Battery / Unit</th>
                   <th className="px-4 py-3">Issue Date</th>
-                  <th className="px-4 py-3 text-right">Fee</th>
+                  <th className="px-4 py-3 text-start">Fee</th>
                   <th className="px-4 py-3">Status</th>
                 </tr>
               </thead>
@@ -314,7 +314,7 @@ export const ReportsView: React.FC = () => {
                     <td className="px-4 py-2.5 text-slate-700">{r.rentalType}</td>
                     <td className="px-4 py-2.5 font-mono text-slate-600">{r.batteryCode || ''} {r.unitCode ? `· ${r.unitCode}` : ''}</td>
                     <td className="px-4 py-2.5 font-mono text-slate-500">{r.rentalDate.split(' ')[0]}</td>
-                    <td className="px-4 py-2.5 font-mono text-right font-medium">₱{r.totalAmountDue.toFixed(2)}</td>
+                    <td className="px-4 py-2.5 font-mono text-start font-medium">₱{r.totalAmountDue.toFixed(2)}</td>
                     <td className="px-4 py-2.5">
                       <span className={`px-2 py-0.5 rounded text-[10px] font-semibold ${
                         r.status === 'Active' ? 'bg-slate-100 text-slate-800' :
