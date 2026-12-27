@@ -10,14 +10,18 @@ export const ReceiptModal: React.FC = () => {
   const payment = activeReceiptModal;
 
   const handlePrint = () => {
+    document.body.classList.add('receipt-printing');
+    window.addEventListener('afterprint', () => {
+      document.body.classList.remove('receipt-printing');
+    }, { once: true });
     window.print();
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4 overflow-y-auto">
-      <div className="relative w-full max-w-md bg-white rounded-xl shadow-2xl border border-slate-200 overflow-hidden my-8">
+    <div className="receipt-modal-overlay fixed inset-0 z-50 flex items-center justify-center overflow-hidden overscroll-none bg-slate-900/60 p-2 backdrop-blur-xs sm:p-4">
+      <div role="dialog" aria-modal="true" aria-label="Official Payment Receipt" className="receipt-modal-shell relative flex h-[calc(100dvh-1rem)] min-h-0 w-full max-w-md flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-2xl sm:h-[calc(100dvh-2rem)]">
         {/* Top Action Bar */}
-        <div className="no-print flex items-center justify-between px-5 py-3.5 bg-slate-900 text-white">
+        <div className="no-print flex shrink-0 items-center justify-between px-5 py-3.5 bg-slate-900 text-white">
           <div className="flex items-center gap-2">
             <Receipt className="w-4 h-4 text-emerald-300" />
             <span className="font-semibold text-xs">Official Payment Receipt</span>
@@ -40,7 +44,7 @@ export const ReceiptModal: React.FC = () => {
         </div>
 
         {/* Printable Receipt Paper */}
-        <div className="print-card p-6 bg-white text-slate-900 space-y-5">
+        <div className="receipt-scroll-area print-card min-h-0 min-w-0 flex-1 overflow-y-auto overscroll-contain space-y-5 bg-white p-6 text-slate-900">
           <div className="text-center border-b border-slate-200 pb-4">
             <h2 className="text-xl font-black text-slate-950 font-display">BXUEV PHILIPPINES</h2>
             <p className="text-xs text-slate-500">Clean Energy Mobility & Swapping Operations</p>
@@ -119,7 +123,7 @@ export const ReceiptModal: React.FC = () => {
         </div>
 
         {/* Footer */}
-        <div className="no-print bg-slate-50 border-t border-slate-200 px-5 py-3 flex justify-end">
+        <div className="no-print flex shrink-0 justify-end border-t border-slate-200 bg-slate-50 px-5 py-3">
           <button
             onClick={() => setActiveReceiptModal(null)}
             className="px-4 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-200 rounded-lg transition-colors cursor-pointer"

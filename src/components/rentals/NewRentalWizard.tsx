@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { useRental } from '../../context/RentalContext';
 import { 
   Search, 
@@ -18,13 +18,27 @@ import {
   Bike,
   Percent,
   CheckCircle2,
-  Clock
+  Clock,
+  X
 } from 'lucide-react';
 import { Driver, RentalType, PaymentMethod, BranchName } from '../../types';
+import { normalizePersonName } from '../../utils/normalizePersonName';
+
+const createEmptyDriverForm = (branch: BranchName, name = '') => ({
+  name,
+  contactNumber: '',
+  email: '',
+  licenseNumber: '',
+  branch,
+  emergencyContact: '',
+  emergencyPhone: '',
+  notes: ''
+});
 
 export const NewRentalWizard: React.FC = () => {
   const { 
     drivers, 
+    rentals,
     batteries, 
     units, 
     settings, 
@@ -41,16 +55,9 @@ export const NewRentalWizard: React.FC = () => {
   const [driverSearch, setDriverSearch] = useState('');
   const [selectedDriver, setSelectedDriver] = useState<Driver | null>(null);
   const [showRegisterForm, setShowRegisterForm] = useState(false);
-  const [newDriverData, setNewDriverData] = useState({
-    name: '',
-    contactNumber: '',
-    email: '',
-    licenseNumber: '',
-    branch: (currentBranch === 'All' ? 'Branch 1 - Main Hub' : currentBranch) as BranchName,
-    emergencyContact: '',
-    emergencyPhone: '',
-    notes: ''
-  });
+  const [newDriverData, setNewDriverData] = useState(() =>
+    createEmptyDriverForm((currentBranch === 'All' ? 'Branch 1 - Main Hub' : currentBranch) as BranchName),
+  );
 
   // Step 2: Rental Type
   const [rentalType, setRentalType] = useState<RentalType>('Combined');
@@ -70,6 +77,15 @@ export const NewRentalWizard: React.FC = () => {
 
   // Error message
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [registrationSuccess, setRegistrationSuccess] = useState<string | null>(null);
+  useEffect(() => {
+    if (!registrationSuccess) return;
+    const timeoutId = window.setTimeout(() => setRegistrationSuccess(null), 2000);
+    return () => window.clearTimeout(timeoutId);
+  }, [registrationSuccess]);
+  const selectedDriverHasOpenRental = Boolean(selectedDriver && rentals.some(rental =>
+    rental.driverId === selectedDriver.id && (rental.status === 'Reserved' || rental.status === 'Active'),
+  ));
 
   // Search matching drivers
   const matchingDrivers = useMemo(() => {
@@ -156,8 +172,10 @@ export const NewRentalWizard: React.FC = () => {
       return;
     }
     setSelectedDriver(result.driver);
+    setNewDriverData(createEmptyDriverForm((currentBranch === 'All' ? 'Branch 1 - Main Hub' : currentBranch) as BranchName));
     setShowRegisterForm(false);
     setErrorMessage(null);
+    setRegistrationSuccess(`${result.driver.name} was registered successfully and selected.`);
   };
 
   // Step 1 Validation
@@ -166,7 +184,15 @@ export const NewRentalWizard: React.FC = () => {
       setErrorMessage('Please select an existing driver or register a new one.');
       return;
     }
+    const existingRental = rentals.find(rental =>
+      rental.driverId === selectedDriver.id && (rental.status === 'Reserved' || rental.status === 'Active'),
+    );
+    if (existingRental) {
+      setErrorMessage(`This driver already has an open rental (${existingRental.id}). Complete or cancel it before creating another.`);
+      return;
+    }
     setErrorMessage(null);
+    setRegistrationSuccess(null);
     setStep(2);
   };
 
@@ -203,8 +229,12 @@ export const NewRentalWizard: React.FC = () => {
 
   // Step 5 Validation
   const handleStep5Next = () => {
-    if (paymentAmount < 0) {
-      setErrorMessage('Payment amount cannot be negative.');
+    if (!Number.isFinite(paymentAmount) || paymentAmount <= 0) {
+      setErrorMessage('A payment greater than ₱0 is required to create a rental.');
+      return;
+    }
+    if (paymentAmount > pricing.total) {
+      setErrorMessage(`Payment cannot exceed the rental total of ₱${pricing.total.toFixed(2)}.`);
       return;
     }
     setErrorMessage(null);
@@ -272,6 +302,20 @@ export const NewRentalWizard: React.FC = () => {
           <span>{errorMessage}</span>
         </div>
       )}
+      {registrationSuccess && (
+        <div role="status" aria-live="polite" className="fixed left-1/2 top-4 z-[100] flex w-[calc(100%-2rem)] max-w-md -translate-x-1/2 items-center gap-3 rounded-xl border border-emerald-200 bg-white p-4 text-sm text-emerald-900 shadow-xl">
+          <CheckCircle2 className="w-4 h-4 text-emerald-700 shrink-0" />
+          <span className="flex-1 font-medium">{registrationSuccess}</span>
+          <button
+            type="button"
+            onClick={() => setRegistrationSuccess(null)}
+            aria-label="Dismiss registration confirmation"
+            className="shrink-0 rounded-md p-1 text-emerald-700 hover:bg-emerald-50"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+      )}
 
       {/* STEP 1: FIND OR REGISTER DRIVER */}
       {step === 1 && (
@@ -298,7 +342,11 @@ export const NewRentalWizard: React.FC = () => {
                   />
                 </div>
                 <button
-                  onClick={() => setShowRegisterForm(true)}
+                  onClick={() => {
+                    setNewDriverData(createEmptyDriverForm((currentBranch === 'All' ? 'Branch 1 - Main Hub' : currentBranch) as BranchName));
+                    setRegistrationSuccess(null);
+                    setShowRegisterForm(true);
+                  }}
                   className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold bg-slate-900 hover:bg-slate-800 text-white rounded-lg transition-colors cursor-pointer shrink-0"
                 >
                   <UserPlus className="w-4 h-4" />
@@ -317,7 +365,8 @@ export const NewRentalWizard: React.FC = () => {
                     <p className="text-xs text-slate-500">No driver profile found matching "{driverSearch}".</p>
                     <button
                       onClick={() => {
-                        setNewDriverData(prev => ({ ...prev, name: driverSearch }));
+                        setNewDriverData(createEmptyDriverForm((currentBranch === 'All' ? 'Branch 1 - Main Hub' : currentBranch) as BranchName, driverSearch));
+                        setRegistrationSuccess(null);
                         setShowRegisterForm(true);
                       }}
                       className="mt-2 text-xs text-emerald-700 font-semibold hover:underline cursor-pointer"
@@ -328,17 +377,40 @@ export const NewRentalWizard: React.FC = () => {
                 ) : (
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                     {matchingDrivers.map(d => {
-                      const isSelected = selectedDriver?.id === d.id;
-                      const hasActiveRental = Boolean(d.activeRentalId);
+                      const openRental = rentals.find(rental =>
+                        rental.driverId === d.id && (rental.status === 'Reserved' || rental.status === 'Active'),
+                      );
+                      const activeRentalId = openRental?.id;
+                      const hasActiveRental = Boolean(openRental);
+                      const isSelected = selectedDriver?.id === d.id && !hasActiveRental;
 
                       return (
                         <div
                           key={d.id}
-                          onClick={() => setSelectedDriver(d)}
-                          className={`p-4 rounded-xl border text-xs cursor-pointer transition-all ${
+                          role="button"
+                          tabIndex={hasActiveRental ? -1 : 0}
+                          aria-disabled={hasActiveRental}
+                          onClick={() => {
+                            if (hasActiveRental) return;
+                            setSelectedDriver(d);
+                            setErrorMessage(null);
+                            setRegistrationSuccess(null);
+                          }}
+                          onKeyDown={event => {
+                            if (!hasActiveRental && (event.key === 'Enter' || event.key === ' ')) {
+                              event.preventDefault();
+                              setSelectedDriver(d);
+                              setErrorMessage(null);
+                              setRegistrationSuccess(null);
+                            }
+                          }}
+                          aria-label={hasActiveRental ? `${d.name}, unavailable because rental ${activeRentalId} is still open` : `Select ${d.name}`}
+                          className={`w-full p-4 rounded-xl border text-left text-xs transition-all ${
                             isSelected
                               ? 'border-emerald-600 bg-emerald-50/70 shadow-xs ring-1 ring-emerald-600'
-                              : 'border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50/50'
+                              : hasActiveRental
+                                ? 'border-slate-200 bg-slate-50 opacity-70 cursor-not-allowed'
+                                : 'border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50/50 cursor-pointer'
                           }`}
                         >
                           <div className="flex items-start justify-between">
@@ -372,7 +444,7 @@ export const NewRentalWizard: React.FC = () => {
 
                           {hasActiveRental && (
                             <div className="mt-2 text-[10px] text-amber-700 bg-amber-50 px-2 py-0.5 rounded font-medium">
-                              Notice: Driver already has active rental ({d.activeRentalId}).
+                              Unavailable: Driver already has an open rental ({activeRentalId}).
                             </div>
                           )}
                         </div>
@@ -389,7 +461,10 @@ export const NewRentalWizard: React.FC = () => {
                 <span className="font-bold text-slate-900 text-sm">Driver Registration Form</span>
                 <button
                   type="button"
-                  onClick={() => setShowRegisterForm(false)}
+                  onClick={() => {
+                    setNewDriverData(createEmptyDriverForm((currentBranch === 'All' ? 'Branch 1 - Main Hub' : currentBranch) as BranchName));
+                    setShowRegisterForm(false);
+                  }}
                   className="text-slate-500 hover:text-slate-800 cursor-pointer"
                 >
                   Cancel
@@ -404,6 +479,7 @@ export const NewRentalWizard: React.FC = () => {
                     required
                     value={newDriverData.name}
                     onChange={(e) => setNewDriverData({ ...newDriverData, name: e.target.value })}
+                    onBlur={() => setNewDriverData(data => ({ ...data, name: normalizePersonName(data.name) }))}
                     placeholder="e.g. Juan dela Cruz"
                     className="w-full px-3 py-2 border border-slate-300 rounded-lg bg-white"
                   />
@@ -426,6 +502,7 @@ export const NewRentalWizard: React.FC = () => {
                     required
                     value={newDriverData.licenseNumber}
                     onChange={(e) => { setNewDriverData({ ...newDriverData, licenseNumber: e.target.value }); setErrorMessage(null); }}
+                    onBlur={() => setNewDriverData(data => ({ ...data, licenseNumber: data.licenseNumber.trim().toUpperCase() }))}
                     placeholder="e.g. N01-19-123456"
                     className="w-full px-3 py-2 border border-slate-300 rounded-lg bg-white font-mono"
                   />
@@ -447,6 +524,7 @@ export const NewRentalWizard: React.FC = () => {
                     type="text"
                     value={newDriverData.emergencyContact}
                     onChange={(e) => setNewDriverData({ ...newDriverData, emergencyContact: e.target.value })}
+                    onBlur={() => setNewDriverData(data => ({ ...data, emergencyContact: normalizePersonName(data.emergencyContact) }))}
                     placeholder="e.g. Maria dela Cruz (Spouse)"
                     className="w-full px-3 py-2 border border-slate-300 rounded-lg bg-white"
                   />
@@ -466,7 +544,10 @@ export const NewRentalWizard: React.FC = () => {
               <div className="flex justify-end gap-2 pt-2">
                 <button
                   type="button"
-                  onClick={() => setShowRegisterForm(false)}
+                  onClick={() => {
+                    setNewDriverData(createEmptyDriverForm((currentBranch === 'All' ? 'Branch 1 - Main Hub' : currentBranch) as BranchName));
+                    setShowRegisterForm(false);
+                  }}
                   className="px-3 py-2 text-slate-600 hover:bg-slate-200 rounded-lg cursor-pointer"
                 >
                   Back to Search
@@ -491,9 +572,9 @@ export const NewRentalWizard: React.FC = () => {
             </button>
             <button
               onClick={handleStep1Next}
-              disabled={!selectedDriver}
+              disabled={!selectedDriver || selectedDriverHasOpenRental}
               className={`inline-flex items-center gap-2 px-5 py-2.5 text-xs font-semibold rounded-lg transition-colors cursor-pointer ${
-                selectedDriver
+                selectedDriver && !selectedDriverHasOpenRental
                   ? 'bg-emerald-600 hover:bg-emerald-500 text-white shadow-xs'
                   : 'bg-slate-200 text-slate-400 cursor-not-allowed'
               }`}
@@ -907,10 +988,10 @@ export const NewRentalWizard: React.FC = () => {
                 <input
                   type="number"
                   step="0.01"
-                  min="0"
+                  min="0.01"
                   max={pricing.total}
                   value={paymentAmount}
-                  onChange={(e) => setPaymentAmount(Number(e.target.value))}
+                  onChange={(e) => setPaymentAmount(Math.min(Number(e.target.value), pricing.total))}
                   className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm font-mono font-bold"
                 />
               </div>

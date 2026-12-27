@@ -16,18 +16,20 @@ import {
   ChevronRight,
   Download
 } from 'lucide-react';
-import { RentalType, RentalStatus, BranchName } from '../../types';
+import { RentalType, RentalStatus, BranchName, RentalTransaction } from '../../types';
 
 export const ActiveRentalsView: React.FC = () => {
   const { 
     rentals, 
     batteries, 
+    currentRole,
     currentBranch, 
     dashboardDrilldown,
     setDashboardDrilldown,
     setActiveRentalDetailModal, 
     setActiveVoucherModal, 
     setCurrentTab,
+    cancelRental,
     exportReportToCSV
   } = useRental();
 
@@ -36,6 +38,8 @@ export const ActiveRentalsView: React.FC = () => {
   const [statusFilter, setStatusFilter] = useState<'All' | 'Active' | 'Reserved'>(() =>
     (dashboardDrilldown?.status as 'Active' | undefined) || 'All',
   );
+  const [rentalToCancel, setRentalToCancel] = useState<RentalTransaction | null>(null);
+  const [cancelError, setCancelError] = useState('');
 
   useEffect(() => {
     if (dashboardDrilldown) setDashboardDrilldown(null);
@@ -172,20 +176,33 @@ export const ActiveRentalsView: React.FC = () => {
               No ongoing rentals matching the filter criteria.
             </div>
           ) : (
-            <table className="w-full text-left border-collapse text-xs">
+            <table className="w-full min-w-[1600px] table-fixed text-left border-collapse text-xs">
+              <colgroup>
+                <col className="w-[9%]" />
+                <col className="w-[8%]" />
+                <col className="w-[10%]" />
+                <col className="w-[9%]" />
+                <col className="w-[8%]" />
+                <col className="w-[8%]" />
+                <col className="w-[9%]" />
+                <col className="w-[10%]" />
+                <col className="w-[8%]" />
+                <col className="w-[8%]" />
+                <col className="w-[13%]" />
+              </colgroup>
               <thead>
                 <tr className="bg-slate-50 text-slate-500 border-b border-slate-200 font-medium">
-                  <th className="px-4 py-3">Driver Name</th>
-                  <th className="px-4 py-3">Rental Type</th>
-                  <th className="px-4 py-3">Battery Code</th>
-                  <th className="px-4 py-3">EV Unit</th>
-                  <th className="px-4 py-3">Branch</th>
-                  <th className="px-4 py-3">Rental Start</th>
-                  <th className="px-4 py-3">Expected Return</th>
-                  <th className="px-4 py-3">Starting SOC</th>
-                  <th className="px-4 py-3">Payment</th>
-                  <th className="px-4 py-3">Status</th>
-                  <th className="px-4 py-3 text-center">Actions</th>
+                  <th className="px-2 py-3">Driver Name</th>
+                  <th className="px-2 py-3">Rental Type</th>
+                  <th className="px-2 py-3">Battery Code</th>
+                  <th className="px-2 py-3">EV Unit</th>
+                  <th className="px-2 py-3">Branch</th>
+                  <th className="px-2 py-3">Rental Start</th>
+                  <th className="px-2 py-3">Expected Return</th>
+                  <th className="px-2 py-3">Starting SOC</th>
+                  <th className="px-2 py-3">Payment</th>
+                  <th className="px-2 py-3">Status</th>
+                  <th className="px-2 py-3 text-center">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
@@ -195,55 +212,55 @@ export const ActiveRentalsView: React.FC = () => {
 
                   return (
                     <tr key={r.id} className={`hover:bg-slate-50/80 transition-colors ${isFlagged ? 'bg-red-50/40' : ''}`}>
-                      <td className="px-4 py-3 font-semibold text-slate-900">
+                      <td className="px-2 py-3 align-middle font-semibold text-[11px] text-slate-900">
                         {r.driverName}
                         <span className="block font-mono text-[10px] text-slate-400 font-normal">{r.id}</span>
                       </td>
 
-                      <td className="px-4 py-3 text-slate-700">
+                      <td className="px-2 py-3 align-middle text-slate-700">
                         <span className="font-medium">{r.rentalType}</span>
                       </td>
 
-                      <td className="px-4 py-3 font-mono font-bold text-slate-800">
+                      <td className="px-2 py-3 align-middle font-mono font-bold text-slate-800">
                         {r.batteryCode ? (
-                          <div className="flex items-center gap-1.5">
-                            <Battery className="w-3.5 h-3.5 text-emerald-600" />
+                          <div className="flex items-center gap-1.5 whitespace-nowrap">
+                            <Battery className="w-3.5 h-3.5 shrink-0 text-emerald-600" />
                             <span>{r.batteryCode}</span>
                           </div>
                         ) : '—'}
                       </td>
 
-                      <td className="px-4 py-3 font-mono">
+                      <td className="px-2 py-3 align-middle font-mono">
                         {r.unitCode ? (
-                          <div className="flex items-center gap-1.5 text-blue-700">
-                            <Car className="w-3.5 h-3.5 text-blue-600" />
+                          <div className="flex items-center gap-1.5 whitespace-nowrap text-blue-700">
+                            <Car className="w-3.5 h-3.5 shrink-0 text-blue-600" />
                             <span>{r.unitCode}</span>
                           </div>
                         ) : '—'}
                       </td>
 
-                      <td className="px-4 py-3 text-slate-600 truncate max-w-[120px]">
+                      <td className="px-2 py-3 align-middle text-slate-600 truncate">
                         {r.branch.replace(' - Main Hub', '').replace(' - Metro Station', '')}
                       </td>
 
-                      <td className="px-4 py-3 font-mono text-[11px] text-slate-600">
+                      <td className="px-2 py-3 align-middle whitespace-nowrap font-mono text-[11px] text-slate-600">
                         {r.rentalDate.split(' ')[0]}
                       </td>
 
-                      <td className="px-4 py-3 font-mono text-[11px] text-slate-600">
+                      <td className="px-2 py-3 align-middle whitespace-nowrap font-mono text-[11px] text-slate-600">
                         {r.expectedReturnDate.split(' ')[0]}
                       </td>
 
-                      <td className="px-4 py-3 font-mono">
+                      <td className="px-2 py-3 align-middle font-mono">
                         {r.startingSoc !== undefined ? (
                           <span className="font-bold text-slate-800">{r.startingSoc}%</span>
                         ) : (
-                          <span className="text-amber-700 text-[10px] font-medium bg-amber-50 px-1.5 py-0.5 rounded">Pending Handover</span>
+                          <span className="text-amber-700 text-[10px] whitespace-nowrap font-medium bg-amber-50 px-1.5 py-0.5 rounded">Pending Handover</span>
                         )}
                       </td>
 
-                      <td className="px-4 py-3">
-                        <span className={`px-2 py-0.5 rounded text-[10px] font-semibold ${
+                      <td className="px-2 py-3 align-middle">
+                        <span className={`inline-block px-2  py-0.5 rounded text-[10px] font-semibold whitespace-nowrap ${
                           r.paymentStatus === 'Paid' ? 'bg-emerald-100 text-emerald-800' :
                           r.paymentStatus === 'Partially Paid' ? 'bg-amber-100 text-amber-800' :
                           'bg-red-100 text-red-800'
@@ -251,14 +268,14 @@ export const ActiveRentalsView: React.FC = () => {
                           {r.paymentStatus}
                         </span>
                         {r.remainingBalance > 0 && (
-                          <span className="block text-[10px] font-mono text-amber-700 mt-0.5">
+                          <span className="block text-[9px] font-mono text-amber-700 mt-0.5 whitespace-nowrap">
                             Bal: ₱{r.remainingBalance.toFixed(2)}
                           </span>
                         )}
                       </td>
 
-                      <td className="px-4 py-3">
-                        <span className={`px-2 py-0.5 rounded text-[10px] font-semibold ${
+                      <td className="px-2 py-3 align-middle">
+                        <span className={`px-2 py-0.5 rounded text-[10px] font-semibold whitespace-nowrap ${
                           r.status === 'Active' ? 'bg-blue-100 text-blue-800' :
                           r.status === 'Reserved' ? 'bg-amber-100 text-amber-800' :
                           'bg-slate-100 text-slate-700'
@@ -272,7 +289,7 @@ export const ActiveRentalsView: React.FC = () => {
                         )}
                       </td>
 
-                      <td className="px-4 py-3 text-center">
+                      <td className="px-2 py-3 align-middle text-center">
                         <div className="flex items-center justify-center gap-1.5">
                           <button
                             onClick={() => setActiveRentalDetailModal(r)}
@@ -290,7 +307,7 @@ export const ActiveRentalsView: React.FC = () => {
                             <Printer className="w-4 h-4" />
                           </button>
 
-                          {r.status === 'Active' && (
+                          {r.status === 'Active' && currentRole !== 'Cashier' && (
                             <button
                               onClick={() => {
                                 if (r.rentalType === 'Unit') {
@@ -307,19 +324,32 @@ export const ActiveRentalsView: React.FC = () => {
                           )}
 
                           {r.status === 'Reserved' && (
-                            <button
-                              onClick={() => {
-                                if (r.rentalType === 'Unit') {
-                                  setCurrentTab('unit-release-return');
-                                } else {
-                                  setCurrentTab('battery-release');
-                                }
-                              }}
-                              title="Process Release"
-                              className="px-2 py-1 bg-emerald-600 hover:bg-emerald-500 text-white rounded text-[11px] font-semibold cursor-pointer whitespace-nowrap"
-                            >
-                              Release
-                            </button>
+                            <>
+                              {currentRole !== 'Cashier' && <button
+                                disabled={r.amountPaid <= 0}
+                                onClick={() => {
+                                  if (r.rentalType === 'Unit') {
+                                    setCurrentTab('unit-release-return');
+                                  } else {
+                                    setCurrentTab('battery-release');
+                                  }
+                                }}
+                                title={r.amountPaid <= 0 ? 'Record a payment before release' : 'Process Release'}
+                                className="px-2 py-1 bg-emerald-600 hover:bg-emerald-500 disabled:bg-slate-300 disabled:hover:bg-slate-300 text-white rounded text-[11px] font-semibold cursor-pointer disabled:cursor-not-allowed whitespace-nowrap"
+                              >
+                                Release
+                              </button>}
+                              <button
+                                onClick={() => {
+                                  setCancelError('');
+                                  setRentalToCancel(r);
+                                }}
+                                title="Cancel reservation"
+                                className="px-2 py-1 bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 rounded text-[11px] font-semibold cursor-pointer whitespace-nowrap"
+                              >
+                                Cancel
+                              </button>
+                            </>
                           )}
                         </div>
                       </td>
@@ -331,6 +361,40 @@ export const ActiveRentalsView: React.FC = () => {
           )}
         </div>
       </div>
+
+      {rentalToCancel && (
+        <div className="fixed inset-0 z-[70] flex items-center justify-center bg-slate-900/60 p-4">
+          <div role="dialog" aria-modal="true" aria-labelledby="active-rental-cancel-title" className="w-full max-w-md rounded-xl border border-slate-200 bg-white p-5 shadow-2xl">
+            <h2 id="active-rental-cancel-title" className="text-base font-bold text-slate-900">Cancel reservation?</h2>
+            <p className="mt-2 text-sm text-slate-600">Cancel voucher <span className="font-mono font-semibold">{rentalToCancel.voucherNumber}</span> and release its reserved equipment?</p>
+            {rentalToCancel.amountPaid > 0 && (
+              <div className="mt-3 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-950">
+                <p className="font-semibold">Refund workflow will start</p>
+                <p className="mt-1">₱{rentalToCancel.amountPaid.toFixed(2)} paid via {rentalToCancel.paymentMethod || 'the original payment method'} will be marked pending a refund.</p>
+              </div>
+            )}
+            {cancelError && <p role="alert" className="mt-3 text-sm font-medium text-red-700">{cancelError}</p>}
+            <div className="mt-5 flex justify-end gap-2">
+              <button type="button" onClick={() => setRentalToCancel(null)} className="rounded-lg px-3 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100">Keep Reservation</button>
+              <button
+                type="button"
+                onClick={() => {
+                  const result = cancelRental(rentalToCancel.id);
+                  if (!result.success || !result.rental) {
+                    setCancelError(result.error || 'Could not cancel this reservation.');
+                    return;
+                  }
+                  setRentalToCancel(null);
+                  setActiveRentalDetailModal(result.rental);
+                }}
+                className="rounded-lg bg-red-600 px-3 py-2 text-sm font-semibold text-white hover:bg-red-500"
+              >
+                {rentalToCancel.amountPaid > 0 ? 'Cancel & Start Refund' : 'Confirm Cancellation'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

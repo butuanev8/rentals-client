@@ -18,7 +18,7 @@ export const validateDriverRegistration = (
     return 'Enter the driver license number.';
   }
   if (!isValidPhilippineMobileNumber(driver.contactNumber)) {
-    return 'Enter a valid Philippine mobile number, such as 0917-882-9901.';
+    return 'Enter valid PH mobile (09XX-XXX-XXXX)';
   }
   if (driver.emergencyPhone.trim() && !isValidPhilippineMobileNumber(driver.emergencyPhone)) {
     return 'Enter a valid emergency mobile number, such as 0917-882-9901.';

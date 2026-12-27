@@ -95,6 +95,8 @@ export const PaymentsView: React.FC = () => {
   const handleSubmitPayment = (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedRentalForPayment || payAmount <= 0) return;
+    const selectedRental = rentals.find(r => r.id === selectedRentalForPayment);
+    if (!selectedRental || payAmount > selectedRental.remainingBalance) return;
 
     const res = recordPayment({
       transactionId: selectedRentalForPayment,
@@ -289,10 +291,10 @@ export const PaymentsView: React.FC = () => {
                     <td className="px-4 py-3 text-slate-700">
                       {p.rentalType}
                     </td>
-                    <td className="px-4 py-3 text-right font-mono font-bold text-emerald-800">
+                    <td className="px-4 py-3 text-center font-mono font-bold text-emerald-800">
                       ₱{p.amountPaid.toFixed(2)}
                     </td>
-                    <td className="px-4 py-3 text-right font-mono font-semibold">
+                    <td className="px-4 py-3 text-center font-mono font-semibold">
                       {p.balance > 0 ? (
                         <span className="text-amber-700">₱{p.balance.toFixed(2)}</span>
                       ) : (
@@ -363,8 +365,12 @@ export const PaymentsView: React.FC = () => {
                   type="number"
                   step="0.01"
                   min="0.01"
+                  max={rentals.find(r => r.id === selectedRentalForPayment)?.remainingBalance ?? 0}
                   value={payAmount}
-                  onChange={(e) => setPayAmount(Number(e.target.value))}
+                  onChange={(e) => {
+                    const maxAmount = rentals.find(r => r.id === selectedRentalForPayment)?.remainingBalance ?? 0;
+                    setPayAmount(Math.min(Number(e.target.value), maxAmount));
+                  }}
                   className="w-full px-3 py-2 border border-slate-300 rounded-lg font-mono font-bold text-sm"
                   required
                 />

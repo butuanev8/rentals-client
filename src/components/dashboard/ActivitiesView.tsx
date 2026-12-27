@@ -93,9 +93,9 @@ export const ActivitiesView: React.FC = () => {
             No activity records match the selected criteria.
           </div>
         ) : (
-          <div className="space-y-4 divide-y divide-slate-100 text-xs">
+          <div className="space-y-2 divide-y divide-slate-100 text-xs">
             {filteredActivities.map(a => (
-              <div key={a.id} className="pt-4 first:pt-0 flex items-start justify-between gap-4">
+              <div key={a.id} className="pt-2 first:pt-0 flex items-start justify-between gap-2">
                 <div className="space-y-1">
                   <div className="flex items-center gap-2">
                     <span className={`px-2 py-0.5 rounded text-[10px] font-semibold ${

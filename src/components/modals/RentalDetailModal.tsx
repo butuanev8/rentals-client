@@ -6,9 +6,11 @@ import { PaymentMethod } from '../../types';
 export const RentalDetailModal: React.FC = () => {
   const { 
     activeRentalDetailModal, 
+    currentRole,
     setActiveRentalDetailModal, 
     setActiveVoucherModal, 
     recordPayment, 
+    cancelRental,
     flagRentalIssue,
     setCurrentTab
   } = useRental();
@@ -19,6 +21,10 @@ export const RentalDetailModal: React.FC = () => {
   const [payRef, setPayRef] = useState('');
   const [flagReason, setFlagReason] = useState('');
   const [showFlagInput, setShowFlagInput] = useState(false);
+  const [showCancelConfirmation, setShowCancelConfirmation] = useState(false);
+  const [cancelError, setCancelError] = useState('');
+  const [cancelMessage, setCancelMessage] = useState('');
+  const [cancelMessageRentalId, setCancelMessageRentalId] = useState('');
 
   if (!activeRentalDetailModal) return null;
 
@@ -50,6 +56,22 @@ export const RentalDetailModal: React.FC = () => {
     flagRentalIssue(rental.id, flagReason.trim());
     setShowFlagInput(false);
     setActiveRentalDetailModal(null);
+  };
+
+  const handleCancelReservation = () => {
+    const result = cancelRental(rental.id);
+    if (!result.success || !result.rental) {
+      setCancelError(result.error || 'Could not cancel this reservation.');
+      return;
+    }
+
+    setCancelError('');
+    setShowCancelConfirmation(false);
+    setCancelMessage(result.rental.refundStatus === 'Pending'
+      ? `Refund workflow started for ₱${(result.rental.refundAmount || 0).toFixed(2)}. The refund is pending processing.`
+      : 'Reservation cancelled. No refund was due.');
+    setCancelMessageRentalId(result.rental.id);
+    setActiveRentalDetailModal(result.rental);
   };
 
   return (
@@ -106,6 +128,21 @@ export const RentalDetailModal: React.FC = () => {
                   Reported by {rental.flaggedIssue.flaggedBy} on {rental.flaggedIssue.flaggedAt}
                 </span>
               </div>
+            </div>
+          )}
+
+          {rental.refundStatus === 'Pending' && (
+            <div role="status" className="flex items-start gap-3 rounded-lg border border-amber-200 bg-amber-50 p-4 text-xs text-amber-950">
+              <CreditCard className="mt-0.5 h-4 w-4 shrink-0 text-amber-700" />
+              <div>
+                <span className="block font-bold">Refund workflow pending</span>
+                <p className="mt-1">Refund ₱{(rental.refundAmount || 0).toFixed(2)} via {rental.paymentMethod || 'the original payment method'} for this cancelled reservation.</p>
+              </div>
+            </div>
+          )}
+          {cancelMessage && cancelMessageRentalId === rental.id && rental.status === 'Cancelled' && (
+            <div role="status" className="rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-xs font-medium text-emerald-900">
+              {cancelMessage}
             </div>
           )}
 
@@ -349,22 +386,33 @@ export const RentalDetailModal: React.FC = () => {
           </div>
 
           <div className="flex items-center gap-2">
-            {rental.status === 'Reserved' && (
-              <button
-                onClick={() => {
-                  setActiveRentalDetailModal(null);
-                  setCurrentTab('battery-release');
-                }}
-                className="px-4 py-2 text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg cursor-pointer"
-              >
-                Go to Release Desk
-              </button>
+            {rental.status === 'Reserved' && currentRole !== 'Cashier' && (
+              <>
+                <button
+                  onClick={() => {
+                    setCancelError('');
+                    setShowCancelConfirmation(true);
+                  }}
+                  className="px-4 py-2 text-xs font-semibold bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 rounded-lg cursor-pointer"
+                >
+                  Cancel Reservation
+                </button>
+                <button
+                  onClick={() => {
+                    setActiveRentalDetailModal(null);
+                    setCurrentTab(rental.rentalType === 'Unit' ? 'unit-release-return' : 'battery-release');
+                  }}
+                  className="px-4 py-2 text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg cursor-pointer"
+                >
+                  Go to Release Desk
+                </button>
+              </>
             )}
-            {rental.status === 'Active' && (
+            {rental.status === 'Active' && currentRole !== 'Cashier' && (
               <button
                 onClick={() => {
                   setActiveRentalDetailModal(null);
-                  setCurrentTab('battery-return');
+                  setCurrentTab(rental.rentalType === 'Unit' ? 'unit-release-return' : 'battery-return');
                 }}
                 className="px-4 py-2 text-xs font-semibold bg-blue-600 hover:bg-blue-500 text-white rounded-lg cursor-pointer"
               >
@@ -379,6 +427,28 @@ export const RentalDetailModal: React.FC = () => {
             </button>
           </div>
         </div>
+
+        {showCancelConfirmation && (
+          <div className="absolute inset-0 z-20 flex items-center justify-center bg-slate-900/60 p-4">
+            <div role="dialog" aria-modal="true" aria-labelledby="cancel-reservation-title" className="w-full max-w-md rounded-xl border border-slate-200 bg-white p-5 shadow-2xl">
+              <h2 id="cancel-reservation-title" className="text-base font-bold text-slate-900">Cancel reservation?</h2>
+              <p className="mt-2 text-sm text-slate-600">This will cancel voucher <span className="font-mono font-semibold">{rental.voucherNumber}</span> and release its reserved equipment.</p>
+              {rental.amountPaid > 0 ? (
+                <div className="mt-3 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-950">
+                  <p className="font-semibold">Refund workflow will start</p>
+                  <p className="mt-1">₱{rental.amountPaid.toFixed(2)} paid via {rental.paymentMethod || 'the original payment method'} will be recorded as pending a refund.</p>
+                </div>
+              ) : (
+                <p className="mt-3 rounded-lg bg-slate-50 p-3 text-sm text-slate-600">No payment has been received, so no refund is due.</p>
+              )}
+              {cancelError && <p role="alert" className="mt-3 text-sm font-medium text-red-700">{cancelError}</p>}
+              <div className="mt-5 flex justify-end gap-2">
+                <button type="button" onClick={() => setShowCancelConfirmation(false)} className="rounded-lg px-3 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100">Keep Reservation</button>
+                <button type="button" onClick={handleCancelReservation} className="rounded-lg bg-red-600 px-3 py-2 text-sm font-semibold text-white hover:bg-red-500">{rental.amountPaid > 0 ? 'Cancel & Start Refund' : 'Confirm Cancellation'}</button>
+              </div>
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );

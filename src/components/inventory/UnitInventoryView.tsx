@@ -15,10 +15,12 @@ import {
   Download 
 } from 'lucide-react';
 import { UnitItem, UnitStatus, UnitCondition, UnitType } from '../../types';
+import { canAccessTab } from '../../auth/rolePermissions';
 
 export const UnitInventoryView: React.FC = () => {
   const { 
     units, 
+    currentRole,
     currentBranch, 
     dashboardDrilldown,
     setDashboardDrilldown,
@@ -218,7 +220,7 @@ export const UnitInventoryView: React.FC = () => {
                           </button>
                         )}
 
-                        {u.status === 'Rented' && (
+                        {u.status === 'Rented' && canAccessTab(currentRole, 'unit-release-return') && (
                           <button
                             onClick={() => setCurrentTab('unit-release-return')}
                             title="Return this unit"
