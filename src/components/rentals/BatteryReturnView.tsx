@@ -11,12 +11,13 @@ import {
   Clock, 
   User, 
   Sparkles,
-  CreditCard
+  CreditCard,
+  Search
 } from 'lucide-react';
 import { BatteryCondition, RentalTransaction } from '../../types';
 
 export const BatteryReturnView: React.FC = () => {
-  const { rentals, batteries, returnBattery, currentUser, setCurrentTab, setActiveRentalDetailModal } = useRental();
+  const { rentals, batteries, currentBranch, returnBattery, currentUser, setCurrentTab, setActiveRentalDetailModal } = useRental();
 
   const [batteryInput, setBatteryInput] = useState('');
   const [endingSoc, setEndingSoc] = useState<number>(35);
@@ -32,7 +33,9 @@ export const BatteryReturnView: React.FC = () => {
   } | null>(null);
 
   // List of batteries currently in field
-  const rentedBatteries = batteries.filter(b => b.status === 'Rented');
+  const rentedBatteries = batteries.filter(b =>
+    b.status === 'Rented' && (currentBranch === 'All' || b.branch === currentBranch)
+  );
 
   // Currently matched battery and active rental
   const matchedBattery = batteries.find(b => {
@@ -42,6 +45,18 @@ export const BatteryReturnView: React.FC = () => {
   const batteryNotFound = batteryInput.trim().length > 0 && !matchedBattery;
 
   const activeRental = matchedBattery ? rentals.find(r => r.batteryId === matchedBattery.id && r.status === 'Active') : undefined;
+
+  const handleVerifyBattery = () => {
+    if (!batteryInput.trim()) {
+      setErrorMessage('Enter or scan a battery code to verify.');
+    } else if (!matchedBattery) {
+      setErrorMessage('Battery not found. Check the code and try again.');
+    } else if (!activeRental) {
+      setErrorMessage('No active rental was found for this battery.');
+    } else {
+      setErrorMessage(null);
+    }
+  };
 
   const handleSelectRented = (code: string) => {
     setBatteryInput(code);
@@ -108,7 +123,8 @@ export const BatteryReturnView: React.FC = () => {
           <label className="block text-xs font-bold text-slate-800 uppercase tracking-wider mb-2">
             Scan or Enter Battery Code
           </label>
-          <div className="relative">
+          <div className="flex flex-col sm:flex-row gap-2">
+          <div className="relative flex-1">
             <Scan className="w-5 h-5 text-blue-600 absolute left-4 top-1/2 -translate-y-1/2" />
             <input
               type="text"
@@ -118,10 +134,26 @@ export const BatteryReturnView: React.FC = () => {
                 setErrorMessage(null);
                 setCompletedResult(null);
               }}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') {
+                  e.preventDefault();
+                  handleVerifyBattery();
+                }
+              }}
               placeholder="e.g. BX-BAT-001 or scan battery QR/barcode..."
               className="w-full pl-12 pr-4 py-3 text-sm font-mono font-bold tracking-wider bg-slate-50 border-2 border-slate-300 rounded-xl focus:bg-white focus:border-blue-600 focus:outline-none transition-all placeholder:text-slate-400 placeholder:font-normal placeholder:tracking-normal"
               autoFocus
             />
+          </div>
+          <button
+            type="button"
+            onClick={handleVerifyBattery}
+            aria-label="Verify battery"
+            className="inline-flex shrink-0 items-center gap-2 px-4 py-3 text-sm font-semibold text-white bg-blue-600 hover:bg-blue-500 rounded-xl cursor-pointer"
+          >
+            <Search className="w-4 h-4" />
+            Verify Battery
+          </button>
           </div>
           {batteryNotFound && (
             <p role="alert" className="mt-2 flex items-center gap-2 text-xs font-medium text-red-700">

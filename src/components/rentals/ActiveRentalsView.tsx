@@ -17,6 +17,7 @@ import {
   Download
 } from 'lucide-react';
 import { RentalType, RentalStatus, BranchName, RentalTransaction } from '../../types';
+import { hasPassedExpectedReturn } from '../../utils/rentalDates';
 
 export const ActiveRentalsView: React.FC = () => {
   const { 
@@ -74,7 +75,7 @@ export const ActiveRentalsView: React.FC = () => {
       }
 
       return true;
-    });
+    }).sort((a, b) => b.rentalDate.localeCompare(a.rentalDate));
   }, [rentals, currentBranch, statusFilter, typeFilter, searchQuery]);
 
   const handleExport = () => {
@@ -282,6 +283,11 @@ export const ActiveRentalsView: React.FC = () => {
                         }`}>
                           {r.status}
                         </span>
+                        {hasPassedExpectedReturn(r) && (
+                          <span className="ml-1 px-2 py-0.5 rounded bg-red-100 text-red-800 text-[10px] font-semibold whitespace-nowrap">
+                            {r.status === 'Active' ? 'Overdue' : 'Past due'}
+                          </span>
+                        )}
                         {isFlagged && (
                           <span className="inline-flex items-center gap-0.5 text-[10px] text-red-600 font-bold ml-1">
                             <ShieldAlert className="w-3 h-3" />

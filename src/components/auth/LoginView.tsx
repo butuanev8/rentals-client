@@ -37,74 +37,24 @@ export const LoginView: React.FC<LoginViewProps> = ({ onSignIn }) => {
 
   return (
     <main className="min-h-screen bg-slate-100 text-slate-900 justify-center sm:flex sm:items-center">
-      {/* <section className="relative flex min-h-[220px] flex-col justify-between overflow-hidden bg-[var(--logo-secondary)] px-6 py-7 text-white sm:px-10 md:min-h-screen md:px-12 md:py-10">
-        <div
-          className="absolute -right-28 -top-28 h-80 w-80 rounded-full border border-white/10"
-          aria-hidden="true"
-        />
-        <div
-          className="absolute -right-14 -top-14 h-52 w-52 rounded-full border border-white/10"
-          aria-hidden="true"
-        />
-        <div className="relative flex items-center gap-3">
-          <img
-            src={Logo}
-            alt="ButuanEV"
-            className="h-15 w-15 rounded-lg bg-white  object-contain"
-          />
-          <div>
-            <p className="font-display text-lg font-extrabold tracking-tight">
-              ButuanEV
-            </p>
-            <p className="mt-0.5 text-[10px] font-semibold uppercase tracking-[0.16em] text-slate-300">
-              Battery Rental System
-            </p>
-          </div>
-        </div>
-
-        <div className="relative hidden max-w-md py-20 md:block">
-          <h1 className="font-display text-4xl font-bold leading-tight tracking-tight">
-            One workspace for every branch.
-          </h1>
-          <p className="mt-4 max-w-sm text-sm leading-6 text-slate-300">
-            Manage rentals, battery swaps, EV units, and daily branch operations
-            from one place.
-          </p>
-          <div className="mt-9 flex items-center gap-3 border-t border-white/15 pt-5 text-sm text-slate-200">
-            <MapPin className="h-4 w-4 text-cyan-300" />
-            <span>Butuan City operations</span>
-          </div>
-        </div>
-
-        <p className="relative hidden text-xs text-slate-400 md:block">
-          Role-based workspace preview
-        </p>
-        <div className="relative mt-7 flex items-center gap-3 md:hidden">
-          <span className="h-1 w-8 rounded-full bg-[var(--logo-primary)]" />
-          <p className="text-sm text-slate-200">
-            Rental and battery operations
-          </p>
-        </div>
-      </section> */}
-
       <section className="flex items-center justify-center px-5 py-9 sm:px-8 md:px-12 mx-auto">
         <div className="w-full max-w-[440px]">
-          <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-[0_18px_45px_-28px_rgba(15,23,42,0.35)] sm:p-9">
-            <div className="mb-7">
+          <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-[0_18px_45px_-28px_rgba(15,23,42,0.35)] sm:p-7">
+            <div className="mb-4">
               <picture className="flex justify-center">
                 <img
                   src={Logo}
                   alt="ButuanEV"
-                  className="h-28 w-28 rounded-lg bg-white object-cover"
+                  className="h-24 w-24 rounded-lg bg-white object-cover"
                 />
               </picture>
-              <h2 className="font-display text-2xl font-bold tracking-tight text-slate-950">
+              {/* <h2 className="font-display text-2xl font-bold tracking-tight text-slate-950">
                 Sign in to your workspace
               </h2>
               <p className="mt-2 text-sm leading-6 text-slate-600">
                 Your workspace is selected automatically from your account
                 email.
-              </p>
+              </p> */}
             </div>
 
             <form onSubmit={handleSubmit} className="space-y-5">
