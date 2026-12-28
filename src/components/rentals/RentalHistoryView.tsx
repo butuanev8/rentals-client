@@ -13,6 +13,7 @@ import {
   CheckCircle2
 } from 'lucide-react';
 import { RentalType, RentalStatus } from '../../types';
+import { hasPassedExpectedReturn } from '../../utils/rentalDates';
 
 export const RentalHistoryView: React.FC = () => {
   const { 
@@ -28,7 +29,8 @@ export const RentalHistoryView: React.FC = () => {
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<'All' | RentalStatus>('All');
   const [typeFilter, setTypeFilter] = useState<'All' | RentalType>('All');
-  const [dateFilter, setDateFilter] = useState(() => dashboardDrilldown?.date || '');
+  const [issueDateFrom, setIssueDateFrom] = useState(() => dashboardDrilldown?.date || '');
+  const [issueDateTo, setIssueDateTo] = useState('');
 
   useEffect(() => {
     if (dashboardDrilldown) setDashboardDrilldown(null);
@@ -37,7 +39,9 @@ export const RentalHistoryView: React.FC = () => {
   const filteredHistory = useMemo(() => {
     return rentals.filter(r => {
       if (currentBranch !== 'All' && r.branch !== currentBranch) return false;
-      if (dateFilter && !r.rentalDate.startsWith(dateFilter)) return false;
+      const issueDate = r.rentalDate.slice(0, 10);
+      if (issueDateFrom && issueDate < issueDateFrom) return false;
+      if (issueDateTo && issueDate > issueDateTo) return false;
       if (statusFilter !== 'All' && r.status !== statusFilter) return false;
       if (typeFilter !== 'All' && r.rentalType !== typeFilter) return false;
       if (searchQuery.trim()) {
@@ -51,8 +55,8 @@ export const RentalHistoryView: React.FC = () => {
         if (!match) return false;
       }
       return true;
-    });
-  }, [rentals, currentBranch, statusFilter, typeFilter, searchQuery, dateFilter]);
+    }).sort((a, b) => b.rentalDate.localeCompare(a.rentalDate));
+  }, [rentals, currentBranch, statusFilter, typeFilter, searchQuery, issueDateFrom, issueDateTo]);
 
   const handleExport = () => {
     exportReportToCSV('rental_history', filteredHistory.map(r => ({
@@ -84,7 +88,7 @@ export const RentalHistoryView: React.FC = () => {
             <span>Master Transaction Archives</span>
           </div>
           <h2 className="text-xl font-bold text-slate-900 font-display mt-1">
-            Complete Rental Transaction History ({rentals.length} Records)
+            Rental History ({filteredHistory.length} Records)
           </h2>
           <p className="text-xs text-slate-500 mt-1">
             Auditable archive of all created, active, and completed equipment contracts.
@@ -115,11 +119,22 @@ export const RentalHistoryView: React.FC = () => {
 
         <div className="flex flex-wrap items-center gap-2 text-xs">
           <label className="flex items-center gap-2 text-slate-600 font-medium">
-            <span>Date</span>
+            <span>Issue date from</span>
             <input
               type="date"
-              value={dateFilter}
-              onChange={(e) => setDateFilter(e.target.value)}
+              value={issueDateFrom}
+              onChange={(e) => setIssueDateFrom(e.target.value)}
+              aria-label="Issue date from"
+              className="px-3 py-2 border border-slate-300 rounded-lg bg-white"
+            />
+          </label>
+          <label className="flex items-center gap-2 text-slate-600 font-medium">
+            <span>to</span>
+            <input
+              type="date"
+              value={issueDateTo}
+              onChange={(e) => setIssueDateTo(e.target.value)}
+              aria-label="Issue date to"
               className="px-3 py-2 border border-slate-300 rounded-lg bg-white"
             />
           </label>
@@ -195,6 +210,11 @@ export const RentalHistoryView: React.FC = () => {
                       }`}>
                         {r.status}
                       </span>
+                      {hasPassedExpectedReturn(r) && (
+                        <span className="ml-1 px-2 py-0.5 rounded bg-red-100 text-red-800 text-[10px] font-semibold">
+                          {r.status === 'Active' ? 'Overdue' : 'Past due'}
+                        </span>
+                      )}
                     </td>
                     <td className="px-4 py-3 text-center">
                       <div className="flex items-center justify-center gap-1.5">

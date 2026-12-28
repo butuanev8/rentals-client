@@ -66,7 +66,7 @@ export const Header: React.FC<HeaderProps> = ({ setMobileOpen }) => {
       case "active-rentals":
         return ["Rentals", "Active Monitoring"];
       case "rental-history":
-        return ["Rentals", "Complete History"];
+        return ["Rentals", "Rental History"];
       case "new-rental":
         return ["Rentals", "New Rental Workflow"];
       case "battery-release":

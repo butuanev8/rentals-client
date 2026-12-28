@@ -36,6 +36,16 @@ export const BatteryReleaseView: React.FC = () => {
 
   const matchedBattery = matchedRental?.batteryId ? batteries.find(b => b.id === matchedRental.batteryId) : undefined;
 
+  const handleVerifyVoucher = () => {
+    if (!voucherInput.trim()) {
+      setErrorMessage('Enter or scan a voucher number to verify.');
+    } else if (!matchedRental) {
+      setErrorMessage('No rental matches that voucher or transaction ID.');
+    } else {
+      setErrorMessage(null);
+    }
+  };
+
   // Auto-sync starting SOC from the selected battery's current recorded SOC
   React.useEffect(() => {
     if (matchedBattery && matchedBattery.soc) {
@@ -96,7 +106,8 @@ export const BatteryReleaseView: React.FC = () => {
           <label className="block text-xs font-bold text-slate-800 uppercase tracking-wider mb-2">
             Enter or Scan Voucher Number
           </label>
-          <div className="relative">
+          <div className="flex flex-col sm:flex-row gap-2">
+          <div className="relative flex-1">
             <Scan className="w-5 h-5 text-emerald-600 absolute left-4 top-1/2 -translate-y-1/2" />
             <input
               type="text"
@@ -106,10 +117,26 @@ export const BatteryReleaseView: React.FC = () => {
                 setErrorMessage(null);
                 setSuccessRental(null);
               }}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') {
+                  e.preventDefault();
+                  handleVerifyVoucher();
+                }
+              }}
               placeholder="e.g. VCH-90412 or scan barcode with USB scanner..."
               className="w-full pl-12 pr-4 py-3 text-sm font-mono font-bold tracking-wider bg-slate-50 border-2 border-slate-300 rounded-xl focus:bg-white focus:border-emerald-600 focus:outline-none transition-all placeholder:text-slate-400 placeholder:font-normal placeholder:tracking-normal"
               autoFocus
             />
+          </div>
+          <button
+            type="button"
+            onClick={handleVerifyVoucher}
+            aria-label="Verify voucher"
+            className="inline-flex shrink-0 items-center gap-2 px-4 py-3 text-sm font-semibold text-white bg-emerald-600 hover:bg-emerald-500 rounded-xl cursor-pointer"
+          >
+            <Search className="w-4 h-4" />
+            Verify Voucher
+          </button>
           </div>
           {voucherNotFound && (
             <p role="alert" className="mt-2 flex items-center gap-2 text-xs font-medium text-red-700">
