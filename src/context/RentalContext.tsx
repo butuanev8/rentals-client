@@ -143,6 +143,11 @@ interface RentalContextType {
 const RentalContext = createContext<RentalContextType | undefined>(undefined);
 
 const LOCAL_STORAGE_KEY_PREFIX = 'bxuev_rental_system_v1_';
+const getLocalTimestamp = () => {
+  const now = new Date();
+  const pad = (value: number) => String(value).padStart(2, '0');
+  return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())} ${pad(now.getHours())}:${pad(now.getMinutes())}`;
+};
 
 export const RentalProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const rewardHistoryInitialized = useRef(Boolean(localStorage.getItem(LOCAL_STORAGE_KEY_PREFIX + 'reward-transactions')));
@@ -956,11 +961,17 @@ export const RentalProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       (!battery || battery.soc < MIN_BATTERY_READY_SOC || battery.status === 'Rented' || battery.status === 'Reserved')
     ) return;
 
+    const nextCondition = condition || battery?.condition;
+    const hasIssue = status === 'Damaged' || status === 'Maintenance' || nextCondition === 'Damaged' || nextCondition === 'Needs Inspection';
+    const reportedAt = getLocalTimestamp();
+
     setBatteries(prev => prev.map(b => b.id === id ? {
       ...b,
       status,
       condition: condition || b.condition,
       damageNotes: damageNotes !== undefined ? damageNotes : b.damageNotes,
+      issueReportedAt: hasIssue ? (b.issueReportedAt || reportedAt) : undefined,
+      issueReportedBy: hasIssue ? (b.issueReportedBy || currentStaffName) : undefined,
       lastUpdated: 'Just now'
     } : b));
     addActivity('Inventory Update', `Updated battery status to ${status}`, id);
@@ -990,11 +1001,18 @@ export const RentalProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   };
 
   const updateUnitStatus = (id: string, status: UnitStatus, condition?: UnitCondition, remarks?: string) => {
+    const unit = units.find(item => item.id === id);
+    const nextCondition = condition || unit?.condition;
+    const hasIssue = status === 'Maintenance' || status === 'Damaged' || nextCondition === 'Maintenance Required';
+    const reportedAt = getLocalTimestamp();
+
     setUnits(prev => prev.map(u => u.id === id ? {
       ...u,
       status,
       condition: condition || u.condition,
-      remarks: remarks !== undefined ? remarks : u.remarks
+      remarks: remarks !== undefined ? remarks : u.remarks,
+      issueReportedAt: hasIssue ? (u.issueReportedAt || reportedAt) : undefined,
+      issueReportedBy: hasIssue ? (u.issueReportedBy || currentStaffName) : undefined
     } : u));
     addActivity('Inventory Update', `Updated EV unit status to ${status}`, id);
   };

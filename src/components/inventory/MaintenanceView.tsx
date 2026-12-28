@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { useRental } from '../../context/RentalContext';
+import { MIN_BATTERY_READY_SOC, useRental } from '../../context/RentalContext';
 import { 
   AlertOctagon, 
   Battery, 
@@ -12,10 +12,28 @@ import {
   ShieldAlert
 } from 'lucide-react';
 
+const formatReportedAt = (value?: string) => {
+  if (!value) return 'Not recorded';
+  const parsed = new Date(value.includes('T') ? value : value.replace(' ', 'T'));
+  if (Number.isNaN(parsed.getTime())) return value;
+  return parsed.toLocaleString('en-PH', {
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric',
+    hour: 'numeric',
+    minute: '2-digit',
+    hour12: true,
+  });
+};
+
+const formatReporter = (value?: string) =>
+  value?.replace(/\s+\([^)]*\)$/, '') || 'Not recorded';
+
 export const MaintenanceView: React.FC = () => {
   const { 
     batteries, 
     units, 
+    activities,
     currentBranch, 
     updateBatteryStatus, 
     updateUnitStatus,
@@ -32,6 +50,10 @@ export const MaintenanceView: React.FC = () => {
     return u.status === 'Maintenance' || u.status === 'Damaged' || u.condition === 'Maintenance Required';
   });
 
+  const findIssueActivity = (itemId: string) => activities.find(activity =>
+    activity.relatedId === itemId && /status to (maintenance|damaged)/i.test(activity.description)
+  );
+
   return (
     <div className="space-y-6">
       {/* Top Banner */}
@@ -41,7 +63,7 @@ export const MaintenanceView: React.FC = () => {
           <span>Quarantine & Workshop</span>
         </div>
         <h2 className="text-xl font-bold text-slate-900 font-display mt-1">
-          Maintenance & Damaged Equipment ({damagedBatteries.length + maintUnits.length} Items)
+          Maintenance & Quarantined ({damagedBatteries.length + maintUnits.length} Items)
         </h2>
         <p className="text-xs text-slate-500 mt-1">
           Items in this quarantine pool cannot be selected for rental until cleared by technical inspection.
@@ -67,11 +89,13 @@ export const MaintenanceView: React.FC = () => {
             <table className="w-full text-left border-collapse">
               <thead>
                 <tr className="bg-slate-50 text-slate-500 border-b border-slate-200 font-medium">
-                  <th className="px-4 py-2.5">Battery Code</th>
+                  <th className="px-4 py-2.5 whitespace-nowrap">Battery Code</th>
                   <th className="px-4 py-2.5">Type</th>
                   <th className="px-4 py-2.5">Branch</th>
                   <th className="px-4 py-2.5">SOC</th>
                   <th className="px-4 py-2.5">Damage / Diagnostic Notes</th>
+                  <th className="px-4 py-2.5">Reported On</th>
+                  <th className="px-4 py-2.5">Reported By</th>
                   <th className="px-4 py-2.5">Status</th>
                   <th className="px-4 py-2.5 text-center">Action</th>
                 </tr>
@@ -80,21 +104,35 @@ export const MaintenanceView: React.FC = () => {
                 {damagedBatteries.map(b => (
                   <tr key={b.id} className="hover:bg-slate-50/70">
                     <td className="px-4 py-3 font-mono font-bold text-slate-900">{b.code}</td>
-                    <td className="px-4 py-3 text-slate-600">{b.batteryType}</td>
-                    <td className="px-4 py-3 text-slate-600">{b.branch}</td>
+                    <td className="px-4 py-3 text-slate-600 whitespace-nowrap">{b.batteryType}</td>
+                    <td className="px-4 py-3 text-slate-600 whitespace-nowrap">{b.branch}</td>
                     <td className="px-4 py-3 font-mono font-bold">{b.soc}%</td>
                     <td className="px-4 py-3 text-red-700 font-medium max-w-xs">{b.damageNotes || 'Physical inspection required'}</td>
+                    <td className="px-4 py-3 whitespace-nowrap text-slate-600">
+                      {formatReportedAt(b.issueReportedAt || b.socHistory.find(log => log.type === 'inspection')?.date || findIssueActivity(b.id)?.timestamp)}
+                    </td>
+                    <td className="px-4 py-3 whitespace-nowrap text-slate-600">
+                      {formatReporter(b.issueReportedBy || b.socHistory.find(log => log.type === 'inspection')?.recordedBy || findIssueActivity(b.id)?.actor)}
+                    </td>
                     <td className="px-4 py-3">
                       <span className="px-2 py-0.5 rounded text-[10px] font-semibold bg-red-100 text-red-800">
-                        {b.status}
+                        {b.status === 'Damaged' || b.status === 'Maintenance' ? b.status : 'Quarantined'}
                       </span>
                     </td>
                     <td className="px-4 py-3 text-center">
                       <button
-                        onClick={() => updateBatteryStatus(b.id, 'Available', 'Good', 'Repaired and recalibrated.')}
-                        className="px-2.5 py-1 bg-emerald-600 hover:bg-emerald-500 text-white rounded font-medium text-[11px] cursor-pointer"
+                        onClick={() => {
+                          const isReadyForRental = b.soc >= MIN_BATTERY_READY_SOC;
+                          updateBatteryStatus(
+                            b.id,
+                            isReadyForRental ? 'Available' : 'Charging',
+                            'Good',
+                            isReadyForRental ? 'Repaired and recalibrated.' : 'Repair complete; sent to charging bay.',
+                          );
+                        }}
+                        className="px-2.5 py-1 bg-emerald-600 hover:bg-emerald-500 text-white rounded font-medium text-[10px] cursor-pointer"
                       >
-                        Clear & Return to Pool
+                        {b.soc >= MIN_BATTERY_READY_SOC ? 'Clear & Return to Pool' : 'Clear & Send to Charge'}
                       </button>
                     </td>
                   </tr>
@@ -124,11 +162,13 @@ export const MaintenanceView: React.FC = () => {
             <table className="w-full text-left border-collapse">
               <thead>
                 <tr className="bg-slate-50 text-slate-500 border-b border-slate-200 font-medium">
-                  <th className="px-4 py-2.5">Unit Code</th>
+                  <th className="px-4 py-2.5 whitespace-nowrap">Unit Code</th>
                   <th className="px-4 py-2.5">Type</th>
                   <th className="px-4 py-2.5">Model</th>
                   <th className="px-4 py-2.5">Branch</th>
-                  <th className="px-4 py-2.5">Issue Description</th>
+                  <th className="px-4 py-2.5 whitespace-nowrap">Issue Description</th>
+                  <th className="px-4 py-2.5">Reported On</th>
+                  <th className="px-4 py-2.5">Reported By</th>
                   <th className="px-4 py-2.5">Condition</th>
                   <th className="px-4 py-2.5 text-center">Action</th>
                 </tr>
@@ -136,16 +176,18 @@ export const MaintenanceView: React.FC = () => {
               <tbody className="divide-y divide-slate-100">
                 {maintUnits.map(u => (
                   <tr key={u.id} className="hover:bg-slate-50/70">
-                    <td className="px-4 py-3 font-mono font-bold text-slate-900">{u.code}</td>
-                    <td className="px-4 py-3 text-slate-700 font-medium">{u.unitType}</td>
+                    <td className="px-4 py-3 font-mono font-bold text-slate-900 text-[10px]">{u.code}</td>
+                    <td className="px-4 py-3 text-slate-700 font-medium whitespace-nowrap">{u.unitType}</td>
                     <td className="px-4 py-3 text-slate-600">{u.modelName}</td>
                     <td className="px-4 py-3 text-slate-600">{u.branch}</td>
                     <td className="px-4 py-3 text-amber-800 font-medium max-w-xs">{u.remarks || 'Service required'}</td>
+                    <td className="px-4 py-3 whitespace-nowrap text-slate-600">{formatReportedAt(u.issueReportedAt || findIssueActivity(u.id)?.timestamp)}</td>
+                    <td className="px-4 py-3 whitespace-nowrap text-slate-600">{formatReporter(u.issueReportedBy || findIssueActivity(u.id)?.actor)}</td>
                     <td className="px-4 py-3 text-slate-700">{u.condition}</td>
                     <td className="px-4 py-3 text-center">
                       <button
                         onClick={() => updateUnitStatus(u.id, 'Available', 'Good', 'Service and road inspection completed.')}
-                        className="px-2.5 py-1 bg-emerald-600 hover:bg-emerald-500 text-white rounded font-medium text-[11px] cursor-pointer"
+                        className="px-2.5 py-1 bg-emerald-600 hover:bg-emerald-500 text-white rounded font-medium text-[10px] cursor-pointer"
                       >
                         Complete Service
                       </button>

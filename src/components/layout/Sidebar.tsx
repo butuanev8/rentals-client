@@ -56,7 +56,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   mobileOpen,
   setMobileOpen,
 }) => {
-  const { currentTab, setCurrentTab, currentRole, batteries, units, rentals } =
+  const { currentTab, setCurrentTab, currentRole, currentBranch, batteries, units, rentals } =
     useRental();
 
   // --- Dropdown state: the expanded section ---
@@ -64,17 +64,25 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
   // --- Navigation data (kept unchanged) ---
   const activeRentalsCount = rentals.filter(
-    (r) => r.status === "Active",
+    (r) => r.status === "Active" && (currentBranch === "All" || r.branch === currentBranch),
   ).length;
   const pendingReleasesCount = rentals.filter(
-    (r) => r.status === "Reserved",
+    (r) => r.status === "Reserved" && (currentBranch === "All" || r.branch === currentBranch),
   ).length;
-  const criticalSocCount = batteries.filter((b) => b.soc < 5).length;
+  const criticalSocCount = batteries.filter(
+    (battery) => battery.soc < 5 && (currentBranch === "All" || battery.branch === currentBranch),
+  ).length;
+  const branchBatteryCount = batteries.filter(
+    (battery) => currentBranch === "All" || battery.branch === currentBranch,
+  ).length;
+  const branchUnitCount = units.filter(
+    (unit) => currentBranch === "All" || unit.branch === currentBranch,
+  ).length;
   const damagedOrMaintCount =
     batteries.filter(
-      (b) => b.status === "Damaged" || b.status === "Maintenance",
+      (b) => (b.status === "Damaged" || b.status === "Maintenance") && (currentBranch === "All" || b.branch === currentBranch),
     ).length +
-    units.filter((u) => u.status === "Damaged" || u.status === "Maintenance")
+    units.filter((u) => (u.status === "Damaged" || u.status === "Maintenance") && (currentBranch === "All" || u.branch === currentBranch))
       .length;
 
   const navigateTo = (tabId: string) => {
@@ -136,19 +144,19 @@ export const Sidebar: React.FC<SidebarProps> = ({
           id: "batteries",
           label: "Batteries",
           icon: Battery,
-          count: batteries.length,
+          count: branchBatteryCount,
         },
-        { id: "units", label: "Units", icon: Car, count: units.length },
+        { id: "units", label: "Units", icon: Car, count: branchUnitCount },
         {
           id: "soc-monitoring",
           label: "Battery SOC Monitoring",
           icon: Gauge,
-          badge: criticalSocCount > 0 ? `${criticalSocCount} Low` : undefined,
-          badgeColor: "bg-[var(--logo-accent-strong)]",
+          badge: criticalSocCount > 0 ? `${criticalSocCount} Critical` : undefined,
+          badgeColor: "bg-red-600",
         },
         {
           id: "maintenance",
-          label: "Maintenance / Damaged",
+          label: "Maintenance & Quarantined",
           icon: AlertOctagon,
           badge: damagedOrMaintCount > 0 ? damagedOrMaintCount : undefined,
           badgeColor: "bg-[var(--logo-primary-strong)]",
@@ -289,16 +297,16 @@ export const Sidebar: React.FC<SidebarProps> = ({
                               : "text-slate-600 hover:text-slate-500 hover:bg-slate-100"
                           }`}
                         >
-                          <div className="flex items-center gap-2.5 truncate">
+                          <div className="flex min-w-0 flex-1 items-center gap-2.5">
                             <Icon
                               className={`w-3.5 h-3.5 shrink-0 ${isActive ? "text-[var(--logo-primary-strong)]" : "text-slate-500"}`}
                             />
-                            <span className="truncate">{item.label}</span>
+                            <span className="min-w-0 whitespace-normal text-[13px] text-start leading-tight">{item.label}</span>
                           </div>
 
                           {item.badge !== undefined && (
                             <span
-                              className={`px-1.5 py-1.2 rounded-full text-[10px] whitespace-nowrap font-mono font-bold text-white ${item.badgeColor || "bg-[var(--logo-accent-strong)]"}`}
+                              className={`shrink-0 px-1.5 py-1.2 rounded-full text-[10px] whitespace-nowrap font-mono font-bold text-white ${item.badgeColor || "bg-[var(--logo-accent-strong)]"}`}
                             >
                               {item.badge}
                             </span>

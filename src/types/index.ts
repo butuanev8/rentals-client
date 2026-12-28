@@ -41,6 +41,8 @@ export interface BatteryItem {
   lastUpdated: string;
   socHistory: BatterySocLog[];
   damageNotes?: string;
+  issueReportedAt?: string;
+  issueReportedBy?: string;
 }
 
 export type UnitType = 'E-bike' | 'E-bus' | 'E-cargo';
@@ -69,6 +71,8 @@ export interface UnitItem {
   currentRentalId?: string;
   lastMaintenanceDate?: string;
   remarks?: string;
+  issueReportedAt?: string;
+  issueReportedBy?: string;
 }
 
 export interface RewardTransaction {

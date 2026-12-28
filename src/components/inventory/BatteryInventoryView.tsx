@@ -27,10 +27,14 @@ const hasBatteryIssue = (battery: BatteryItem) =>
   battery.status === 'Damaged' ||
   battery.status === 'Maintenance' ||
   battery.condition === 'Damaged' ||
-  battery.condition === 'Needs Inspection' ||
-  Boolean(battery.damageNotes?.trim());
+  battery.condition === 'Needs Inspection';
 const canMarkBatteryAvailable = (battery: BatteryItem) =>
-  (battery.status === 'Available' || battery.status === 'Charging') && !hasBatteryIssue(battery);
+  battery.status === 'Charging' && !hasBatteryIssue(battery);
+const getSocBarColor = (soc: number, criticalThreshold: number) =>
+  soc < criticalThreshold ? 'bg-red-600' :
+  soc < 25 ? 'bg-amber-500' :
+  soc < 60 ? 'bg-blue-500' :
+  'bg-emerald-500';
 
 type BatteryNoteAction = {
   battery: BatteryItem;
@@ -40,6 +44,7 @@ type BatteryNoteAction = {
 export const BatteryInventoryView: React.FC = () => {
   const { 
     batteries, 
+    settings,
     currentRole,
     currentBranch, 
     dashboardDrilldown,
@@ -82,6 +87,9 @@ export const BatteryInventoryView: React.FC = () => {
 
   const branch1Count = batteries.filter(b => b.branch === 'Branch 1 - Main Hub').length;
   const branch2Count = batteries.filter(b => b.branch === 'Branch 2 - Metro Station').length;
+  const branchBatteryCount = currentBranch === 'All'
+    ? batteries.length
+    : batteries.filter(b => b.branch === currentBranch).length;
 
   const handleExport = () => {
     exportReportToCSV('battery_inventory', filteredBatteries.map(b => ({
@@ -107,7 +115,7 @@ export const BatteryInventoryView: React.FC = () => {
             <span>Battery Asset Directory</span>
           </div>
           <h2 className="text-xl font-bold text-slate-900 font-display mt-1">
-            Battery Fleet Management ({batteries.length} Total Units)
+            Battery Fleet Management ({branchBatteryCount} Total Units)
           </h2>
           <p className="text-xs text-slate-500 mt-1">
             Configured initial distribution: Branch 1 (Main Hub): {branch1Count} batteries · Branch 2 (Metro Station): {branch2Count} batteries.
@@ -162,8 +170,8 @@ export const BatteryInventoryView: React.FC = () => {
       </div>
 
       {/* Table */}
-      <div className="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-xs">
-        <div className="overflow-x-auto">
+      <div className="bg-white rounded-xl border border-slate-200 overflow-visible shadow-xs">
+        <div className="overflow-x-auto md:overflow-visible">
           {filteredBatteries.length === 0 ? (
             <div className="p-12 text-center text-slate-400 text-xs">
               No battery records found matching the criteria.
@@ -172,19 +180,19 @@ export const BatteryInventoryView: React.FC = () => {
             <table className="w-full text-left border-collapse text-xs">
               <thead>
                 <tr className="bg-slate-50 text-slate-500 border-b border-slate-200 font-medium">
-                  <th className="px-4 py-3">Battery Code</th>
-                  <th className="px-4 py-3">Type</th>
-                  <th className="px-4 py-3">Branch</th>
-                  <th className="px-4 py-3">SOC (%)</th>
-                  <th className="px-4 py-3">Status</th>
-                  <th className="px-4 py-3">Condition</th>
-                  <th className="px-4 py-3">Current Driver</th>
-                  <th className="px-4 py-3 text-center">Actions</th>
+                  <th className="sticky top-16 z-20 bg-slate-50 px-4 py-3">Battery Code</th>
+                  <th className="sticky top-16 z-20 bg-slate-50 px-4 py-3">Type</th>
+                  <th className="sticky top-16 z-20 bg-slate-50 px-4 py-3">Branch</th>
+                  <th className="sticky top-16 z-20 bg-slate-50 px-4 py-3">SOC (%)</th>
+                  <th className="sticky top-16 z-20 bg-slate-50 px-4 py-3">Status</th>
+                  <th className="sticky top-16 z-20 bg-slate-50 px-4 py-3">Condition</th>
+                  <th className="sticky top-16 z-20 bg-slate-50 px-4 py-3">Current Driver</th>
+                  <th className="sticky top-16 z-20 bg-slate-50 px-4 py-3 text-center">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
                 {filteredBatteries.map(b => {
-                  const isCritical = b.soc < 5;
+                  const isCritical = b.soc < settings.criticalLowSocThreshold;
                   return (
                     <tr key={b.id} className={`hover:bg-slate-50/80 transition-colors ${isCritical ? 'bg-red-50/50' : ''}`}>
                       <td className="px-4 py-3 font-mono font-bold text-slate-900">
@@ -203,29 +211,26 @@ export const BatteryInventoryView: React.FC = () => {
                         <div className="flex items-center gap-2">
                           <div className="w-16 bg-slate-200 h-2 rounded-full overflow-hidden">
                             <div
-                              className={`h-full ${
-                                b.soc < 5 ? 'bg-red-600' :
-                                b.soc < 20 ? 'bg-amber-500' :
-                                'bg-emerald-500'
-                              }`}
+                              className={`h-full ${getSocBarColor(b.soc, settings.criticalLowSocThreshold)}`}
                               style={{ width: `${b.soc}%` }}
                             />
                           </div>
-                          <span className={`font-bold ${b.soc < 5 ? 'text-red-600' : 'text-slate-800'}`}>
+                      <span className={`font-bold ${b.soc < settings.criticalLowSocThreshold ? 'text-red-600' : 'text-slate-800'}`}>
                             {b.soc}%
                           </span>
                         </div>
                       </td>
                       <td className="px-4 py-3">
                         <span className={`px-2 py-0.5 rounded text-[10px] font-semibold ${
+                          hasBatteryIssue(b) ? 'bg-red-100 text-red-800' :
                           b.status === 'Available' ? 'bg-emerald-100 text-emerald-800' :
                           b.status === 'Rented' ? 'bg-blue-100 text-blue-800' :
                           b.status === 'Charging' ? 'bg-amber-100 text-amber-800' :
                           b.status === 'Reserved' ? 'bg-amber-100 text-amber-900' :
-                          b.status === 'Damaged' ? 'bg-red-100 text-red-800' :
+                          b.status === 'Damaged' || b.status === 'Maintenance' ? 'bg-red-100 text-red-800' :
                           'bg-slate-100 text-slate-700'
                         }`}>
-                          {b.status}
+                          {hasBatteryIssue(b) && b.status !== 'Damaged' && b.status !== 'Maintenance' ? 'Quarantined' : b.status}
                         </span>
                       </td>
                       <td className="px-4 py-3 text-slate-700">
@@ -244,7 +249,7 @@ export const BatteryInventoryView: React.FC = () => {
                             <Eye className="w-4 h-4" />
                           </button>
 
-                          {b.status === 'Available' && !hasBatteryIssue(b) && (
+                          {b.status === 'Available' && b.soc < MIN_BATTERY_READY_SOC && !hasBatteryIssue(b) && (
                             <button
                               onClick={() => sendBatteryToCharging(b.id)}
                               title="Send to Charging Bay"
@@ -254,17 +259,22 @@ export const BatteryInventoryView: React.FC = () => {
                             </button>
                           )}
 
-                          {b.status === 'Charging' && (
-                            <button
-                              onClick={() => updateBatteryStatus(b.id, 'Available')}
-                              disabled={b.soc < MIN_BATTERY_READY_SOC}
-                              title={b.soc < MIN_BATTERY_READY_SOC
-                                ? `Battery must reach at least ${MIN_BATTERY_READY_SOC}% SOC to be ready.`
-                                : 'Mark Fully Charged & Ready'}
-                              className="px-2 py-0.5 bg-emerald-600 hover:bg-emerald-500 disabled:bg-slate-300 disabled:hover:bg-slate-300 disabled:cursor-not-allowed text-white rounded text-[10px] font-medium cursor-pointer"
-                            >
-                              Ready
-                            </button>
+                          {b.status === 'Charging' && !hasBatteryIssue(b) && (
+                            <div className="flex flex-col items-center gap-0.5">
+                              <button
+                                onClick={() => updateBatteryStatus(b.id, 'Available')}
+                                disabled={b.soc < MIN_BATTERY_READY_SOC}
+                                title={b.soc < MIN_BATTERY_READY_SOC
+                                  ? `Battery must reach at least ${MIN_BATTERY_READY_SOC}% SOC to be ready.`
+                                  : 'Mark Fully Charged & Ready'}
+                                className="px-2 py-0.5 bg-emerald-600 hover:bg-emerald-500 disabled:bg-slate-300 disabled:hover:bg-slate-300 disabled:cursor-not-allowed text-white rounded text-[10px] font-medium cursor-pointer"
+                              >
+                                Ready
+                              </button>
+                              {b.soc < MIN_BATTERY_READY_SOC && (
+                                <span className="whitespace-nowrap text-[9px] text-slate-500">Needs {MIN_BATTERY_READY_SOC}% SOC</span>
+                              )}
+                            </div>
                           )}
 
                           {b.status === 'Rented' && canAccessTab(currentRole, 'battery-return') && (
@@ -339,11 +349,7 @@ export const BatteryInventoryView: React.FC = () => {
                 </div>
                 <div className="w-full bg-slate-200 h-3 rounded-full overflow-hidden">
                   <div
-                    className={`h-full ${
-                      selectedBattery.soc < 5 ? 'bg-red-600' :
-                      selectedBattery.soc < 20 ? 'bg-amber-500' :
-                      'bg-emerald-500'
-                    }`}
+                    className={`h-full ${getSocBarColor(selectedBattery.soc, settings.criticalLowSocThreshold)}`}
                     style={{ width: `${selectedBattery.soc}%` }}
                   />
                 </div>
@@ -397,29 +403,36 @@ export const BatteryInventoryView: React.FC = () => {
               <div className="pt-2 border-t border-slate-200 flex flex-wrap gap-2">
                 {canShowYardStatusActions(selectedBattery.status) && !hasBatteryIssue(selectedBattery) && (
                   <>
-                    <button
-                      onClick={() => {
-                        sendBatteryToCharging(selectedBattery.id);
-                        setSelectedBattery(null);
-                      }}
-                      className="px-3 py-1.5 bg-amber-500 hover:bg-amber-400 text-white rounded font-medium cursor-pointer"
-                    >
-                      Send to Charging Bay
-                    </button>
-                    {canMarkBatteryAvailable(selectedBattery) && (
+                    {selectedBattery.status === 'Available' && selectedBattery.soc < MIN_BATTERY_READY_SOC && (
                       <button
                         onClick={() => {
-                          updateBatteryStatus(selectedBattery.id, 'Available', 'Good');
+                          sendBatteryToCharging(selectedBattery.id);
                           setSelectedBattery(null);
                         }}
-                        disabled={selectedBattery.soc < MIN_BATTERY_READY_SOC}
-                        title={selectedBattery.soc < MIN_BATTERY_READY_SOC
-                          ? `Battery must reach at least ${MIN_BATTERY_READY_SOC}% SOC to be available.`
-                          : undefined}
-                        className="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-500 disabled:bg-slate-300 disabled:hover:bg-slate-300 disabled:cursor-not-allowed text-white rounded font-medium cursor-pointer"
+                        className="px-3 py-1.5 bg-amber-500 hover:bg-amber-400 text-white rounded font-medium cursor-pointer"
                       >
-                        Mark Available & Healthy
+                        Send to Charging Bay
                       </button>
+                    )}
+                    {canMarkBatteryAvailable(selectedBattery) && (
+                      <div className="flex flex-col items-start gap-1">
+                        <button
+                          onClick={() => {
+                            updateBatteryStatus(selectedBattery.id, 'Available', 'Good');
+                            setSelectedBattery(null);
+                          }}
+                          disabled={selectedBattery.soc < MIN_BATTERY_READY_SOC}
+                          title={selectedBattery.soc < MIN_BATTERY_READY_SOC
+                            ? `Battery must reach at least ${MIN_BATTERY_READY_SOC}% SOC to be available.`
+                            : undefined}
+                          className="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-500 disabled:bg-slate-300 disabled:hover:bg-slate-300 disabled:cursor-not-allowed text-white rounded font-medium cursor-pointer"
+                        >
+                          Mark Ready
+                        </button>
+                        {selectedBattery.soc < MIN_BATTERY_READY_SOC && (
+                          <span className="text-[10px] text-slate-500">Needs {MIN_BATTERY_READY_SOC}% SOC</span>
+                        )}
+                      </div>
                     )}
                   </>
                 )}

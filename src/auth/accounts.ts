@@ -33,7 +33,7 @@ export const appTabOptions = [
   ["batteries", "Batteries"],
   ["units", "Units"],
   ["soc-monitoring", "Battery SOC Monitoring"],
-  ["maintenance", "Maintenance / Damaged"],
+  ["maintenance", "Maintenance & Quarantined"],
   ["drivers", "Driver List"],
   ["register-driver", "Register Driver"],
   ["payments", "Payments & Accounting"],

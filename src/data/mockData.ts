@@ -52,6 +52,8 @@ export const generateInitialBatteries = (): BatteryItem[] => {
         condition: 'Damaged',
         lastUpdated: '2 hours ago',
         damageNotes: 'Cracked outer bracket lock mechanism reported during return inspection. Quarantined.',
+        issueReportedAt: '2026-11-06 14:15',
+        issueReportedBy: 'Danilo Cruz',
         socHistory: [
           { id: `log-${i}-1`, date: '2026-11-06 14:15', type: 'inspection', soc: 18, notes: 'Physical casing damage identified', recordedBy: 'Officer Danilo Cruz' }
         ]
@@ -71,6 +73,8 @@ export const generateInitialBatteries = (): BatteryItem[] => {
         condition: 'Needs Inspection',
         lastUpdated: 'Yesterday',
         damageNotes: 'BMS thermistor reading erratic. Diagnostic calibration queued.',
+        issueReportedAt: '2026-11-05 09:20',
+        issueReportedBy: 'Engr. J. Mercado',
         socHistory: [
           { id: `log-${i}-1`, date: '2026-11-05 09:20', type: 'inspection', soc: 62, notes: 'Sensor calibration required', recordedBy: 'Engr. J. Mercado' }
         ]
