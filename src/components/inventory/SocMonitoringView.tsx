@@ -46,9 +46,12 @@ export const SocMonitoringView: React.FC = () => {
     return true;
   });
 
-  const criticalCount = batteries.filter(b => b.soc < settings.criticalLowSocThreshold).length;
-  const chargingCount = batteries.filter(b => b.status === 'Charging').length;
-  const nominalCount = batteries.filter(b => b.soc >= 80).length;
+  const branchBatteries = currentBranch === 'All'
+    ? batteries
+    : batteries.filter(b => b.branch === currentBranch);
+  const criticalCount = branchBatteries.filter(b => b.soc < settings.criticalLowSocThreshold).length;
+  const chargingCount = branchBatteries.filter(b => b.status === 'Charging').length;
+  const nominalCount = branchBatteries.filter(b => b.soc >= 80).length;
 
   return (
     <div className="space-y-6">
@@ -114,7 +117,7 @@ export const SocMonitoringView: React.FC = () => {
             { id: 'Critical', label: `Below ${settings.criticalLowSocThreshold}% (Critical)` },
             { id: 'Low', label: 'Low (5% - 24%)' },
             { id: 'Charging', label: 'Charging Bays' },
-            { id: 'Nominal', label: 'Nominal (&ge; 25%)' },
+            { id: 'Nominal', label: 'Nominal (≥ 25%)' },
           ].map(f => (
             <button
               key={f.id}
@@ -137,6 +140,7 @@ export const SocMonitoringView: React.FC = () => {
           const isCritical = b.soc < settings.criticalLowSocThreshold;
           const isLow = b.soc >= settings.criticalLowSocThreshold && b.soc < 25;
           const isCharging = b.status === 'Charging';
+          const isQuarantined = b.status === 'Damaged' || b.status === 'Maintenance' || b.condition === 'Damaged' || b.condition === 'Needs Inspection';
 
           return (
             <div
@@ -156,12 +160,13 @@ export const SocMonitoringView: React.FC = () => {
                 </div>
                 <span className={`px-2 py-0.5 rounded text-[10px] font-semibold ${
                   isCritical ? 'bg-red-600 text-white animate-pulse' :
+                  isQuarantined ? 'bg-red-100 text-red-800' :
                   isCharging ? 'bg-amber-100 text-amber-800' :
                   b.status === 'Available' ? 'bg-emerald-100 text-emerald-800' :
                   b.status === 'Rented' ? 'bg-blue-100 text-blue-800' :
                   'bg-slate-100 text-slate-700'
                 }`}>
-                  {isCritical ? 'CRITICAL LOW' : b.status}
+                  {isCritical ? 'CRITICAL LOW' : isQuarantined && b.status !== 'Damaged' && b.status !== 'Maintenance' ? 'QUARANTINED' : b.status}
                 </span>
               </div>
 
@@ -199,7 +204,14 @@ export const SocMonitoringView: React.FC = () => {
                 <div className="flex items-center justify-between">
                   <span className="text-slate-400">Driver / Bay:</span>
                   <span className="text-slate-700 font-medium">
-                    {b.currentDriverName || (isCharging ? 'Charge Bay Active' : 'Dock Ready')}
+                    {b.currentDriverName || (
+                      isCharging ? 'Charge Bay Active' :
+                      b.status === 'Damaged' ? 'Quarantined' :
+                      b.status === 'Maintenance' ? 'In Maintenance' :
+                      b.status === 'Reserved' ? 'Reserved for Release' :
+                      b.status === 'Rented' ? 'Rented' :
+                      'Dock Ready'
+                    )}
                   </span>
                 </div>
               </div>
@@ -214,7 +226,7 @@ export const SocMonitoringView: React.FC = () => {
                   <span>SOC History</span>
                 </button>
 
-                {isCritical && b.status !== 'Charging' && (
+                {isCritical && b.status === 'Available' && !isQuarantined && (
                   <button
                     onClick={() => sendBatteryToCharging(b.id)}
                     className="px-2 py-0.5 bg-red-600 hover:bg-red-500 text-white rounded text-[10px] font-bold cursor-pointer"
@@ -223,7 +235,7 @@ export const SocMonitoringView: React.FC = () => {
                   </button>
                 )}
 
-                {!isCritical && b.status === 'Available' && (
+                {!isCritical && b.status === 'Available' && b.soc < MIN_BATTERY_READY_SOC && !isQuarantined && (
                   <button
                     onClick={() => sendBatteryToCharging(b.id)}
                     className="text-[10px] text-amber-700 hover:underline cursor-pointer"
@@ -232,17 +244,24 @@ export const SocMonitoringView: React.FC = () => {
                   </button>
                 )}
 
-                {(b.status === 'Available' || b.status === 'Charging') && (
-                  <button
-                    onClick={() => updateBatteryStatus(b.id, 'Available')}
-                    disabled={b.soc < MIN_BATTERY_READY_SOC}
-                    title={b.soc < MIN_BATTERY_READY_SOC
-                      ? `Battery must reach at least ${MIN_BATTERY_READY_SOC}% SOC`
-                      : 'Mark battery Ready'}
-                    className="px-2 py-0.5 bg-emerald-600 hover:bg-emerald-500 disabled:bg-slate-300 disabled:hover:bg-slate-300 disabled:cursor-not-allowed text-white rounded text-[10px] font-bold cursor-pointer"
-                  >
-                    Ready
-                  </button>
+                {b.status === 'Charging' && !isQuarantined && (
+                  <div className="flex flex-col items-end gap-1">
+                    <button
+                      onClick={() => updateBatteryStatus(b.id, 'Available')}
+                      disabled={b.soc < MIN_BATTERY_READY_SOC}
+                      title={b.soc < MIN_BATTERY_READY_SOC
+                        ? `Battery must reach at least ${MIN_BATTERY_READY_SOC}% SOC`
+                        : 'Mark battery Ready'}
+                      className="px-2 py-0.5 bg-emerald-600 hover:bg-emerald-500 disabled:bg-slate-300 disabled:hover:bg-slate-300 disabled:cursor-not-allowed text-white rounded text-[10px] font-bold cursor-pointer"
+                    >
+                      Ready
+                    </button>
+                    {b.soc < MIN_BATTERY_READY_SOC && (
+                      <span className="text-[9px] text-slate-500">
+                        Needs {MIN_BATTERY_READY_SOC}% SOC
+                      </span>
+                    )}
+                  </div>
                 )}
               </div>
             </div>

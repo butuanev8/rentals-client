@@ -35,6 +35,28 @@ export const UnitInventoryView: React.FC = () => {
     (dashboardDrilldown?.status as UnitStatus | undefined) || 'All',
   );
   const [selectedUnit, setSelectedUnit] = useState<UnitItem | null>(null);
+  const [maintenanceUnit, setMaintenanceUnit] = useState<UnitItem | null>(null);
+  const [maintenanceReason, setMaintenanceReason] = useState('');
+  const [maintenanceError, setMaintenanceError] = useState('');
+
+  const closeMaintenanceModal = () => {
+    setMaintenanceUnit(null);
+    setMaintenanceReason('');
+    setMaintenanceError('');
+  };
+
+  const submitMaintenanceRequest = (event: React.FormEvent) => {
+    event.preventDefault();
+    const reason = maintenanceReason.trim();
+    if (!maintenanceUnit) return;
+    if (!reason) {
+      setMaintenanceError('Enter a maintenance reason to continue.');
+      return;
+    }
+
+    updateUnitStatus(maintenanceUnit.id, 'Maintenance', 'Maintenance Required', reason);
+    closeMaintenanceModal();
+  };
 
   useEffect(() => {
     if (dashboardDrilldown) setDashboardDrilldown(null);
@@ -56,6 +78,10 @@ export const UnitInventoryView: React.FC = () => {
       return true;
     });
   }, [units, currentBranch, statusFilter, typeFilter, searchQuery]);
+
+  const branchUnitCount = currentBranch === 'All'
+    ? units.length
+    : units.filter(unit => unit.branch === currentBranch).length;
 
   const handleExport = () => {
     exportReportToCSV('unit_inventory', filteredUnits.map(u => ({
@@ -82,7 +108,7 @@ export const UnitInventoryView: React.FC = () => {
             <span>EV Fleet Assets</span>
           </div>
           <h2 className="text-xl font-bold text-slate-900 font-display mt-1">
-            EV Unit Fleet Management ({units.length} Units)
+            EV Unit Fleet Management ({branchUnitCount} Units)
           </h2>
           <p className="text-xs text-slate-500 mt-1">
             Multi-modal fleet including E-bikes, E-cargo haulers, and community transit mini-buses.
@@ -233,8 +259,9 @@ export const UnitInventoryView: React.FC = () => {
                         {u.status === 'Available' && (
                           <button
                             onClick={() => {
-                              const reason = prompt(`Enter maintenance reason for ${u.code}:`);
-                              if (reason) updateUnitStatus(u.id, 'Maintenance', 'Maintenance Required', reason);
+                              setMaintenanceUnit(u);
+                              setMaintenanceReason('');
+                              setMaintenanceError('');
                             }}
                             title="Send to Maintenance"
                             className="p-1.5 text-slate-400 hover:text-amber-600 rounded cursor-pointer"
@@ -245,11 +272,11 @@ export const UnitInventoryView: React.FC = () => {
 
                         {u.status === 'Maintenance' && (
                           <button
-                            onClick={() => updateUnitStatus(u.id, 'Available', 'Excellent', 'Service inspection complete.')}
-                            title="Clear Maintenance & Mark Available"
+                            onClick={() => updateUnitStatus(u.id, 'Available', 'Good', 'Service and road inspection completed.')}
+                            title="Complete service and mark unit available"
                             className="px-2 py-0.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded text-[10px] font-medium cursor-pointer"
                           >
-                            Service Done
+                            Complete Service
                           </button>
                         )}
                       </div>
@@ -324,6 +351,68 @@ export const UnitInventoryView: React.FC = () => {
               </button>
             </div>
           </div>
+        </div>
+      )}
+
+      {maintenanceUnit && (
+        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4">
+          <form
+            onSubmit={submitMaintenanceRequest}
+            className="w-full max-w-md overflow-hidden rounded-xl border border-slate-200 bg-white shadow-2xl"
+          >
+            <div className="flex items-center justify-between bg-slate-900 px-5 py-4 text-white">
+              <div className="flex items-center gap-2">
+                <Wrench className="h-5 w-5 text-amber-300" />
+                <h3 className="font-bold">Send Unit to Maintenance</h3>
+              </div>
+              <button
+                type="button"
+                onClick={closeMaintenanceModal}
+                aria-label="Close maintenance form"
+                className="rounded p-1 text-slate-300 hover:bg-slate-800 hover:text-white"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+
+            <div className="space-y-3 p-5 text-sm">
+              <p className="text-slate-600">
+                Enter the maintenance reason for <strong className="font-mono text-slate-900">{maintenanceUnit.code}</strong>.
+              </p>
+              <label htmlFor="unit-maintenance-reason" className="block text-xs font-semibold text-slate-700">
+                Maintenance reason
+              </label>
+              <textarea
+                id="unit-maintenance-reason"
+                autoFocus
+                rows={4}
+                value={maintenanceReason}
+                onChange={(event) => {
+                  setMaintenanceReason(event.target.value);
+                  setMaintenanceError('');
+                }}
+                placeholder="Describe the issue that needs service..."
+                className="w-full resize-y rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 outline-none focus:border-amber-500 focus:ring-2 focus:ring-amber-100"
+              />
+              {maintenanceError && <p role="alert" className="text-xs font-medium text-red-700">{maintenanceError}</p>}
+            </div>
+
+            <div className="flex justify-end gap-2 border-t border-slate-200 bg-slate-50 px-5 py-3">
+              <button
+                type="button"
+                onClick={closeMaintenanceModal}
+                className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-100"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                className="rounded-lg bg-amber-600 px-3 py-2 text-xs font-semibold text-white hover:bg-amber-500"
+              >
+                Send to Maintenance
+              </button>
+            </div>
+          </form>
         </div>
       )}
     </div>
